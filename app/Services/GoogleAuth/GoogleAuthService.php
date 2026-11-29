@@ -217,7 +217,7 @@ class GoogleAuthService implements GoogleAuthServiceContract
 
     private function sendLinkConfirmationEmail(User $user, string $googleId): void
     {
-        $signedUrl = SignedPayloadLink::make('auth.google.link.verify', now()->addHour(), (string) $user->id, [
+        $signedUrl = SignedPayloadLink::make('auth.google.link.verify', now()->addHour(), $user->id, [
             'google_id' => $googleId,
             'email' => $user->email,
             'session_generation' => (string) $user->session_generation,

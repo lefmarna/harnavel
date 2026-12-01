@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 2
 
       - name: Setup mise
-        uses: jdx/mise-action@v5.2.1
+        uses: jdx/mise-action@v5.2.9
 
       - name: Setup PHP
         uses: shivammathur/setup-php@2.40.0

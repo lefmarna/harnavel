@@ -4,8 +4,9 @@ allowBuilds:
 
 overrides:
   # Vite の二重導入でプラグインの型が分裂しないよう、Vite+ のインスタンスに揃える。
-  # vp は自身と同じリリースの core でないと起動しないため、下限は vite-plus の下限と同じリリースにする。
-  vite@*: npm:@voidzero-dev/vite-plus-core@^8.3.8000
+  # vp は自身と同じリリースの core でないと起動しないため、vite-plus と同じリリースの版に固定する。
+  # Renovate は overrides の解決済みの版を追えず、範囲指定では vite-plus の更新に core が追従しない。
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8000
   # 一部の親が脆弱な版も許容するため、修正版へ寄せる。親の更新で解消したら消す。
   source-map-js@1: 1.2.2
 

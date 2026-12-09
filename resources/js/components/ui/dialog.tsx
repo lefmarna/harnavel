@@ -43,7 +43,6 @@ function DialogContent({
   closeLabel = "閉じる",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  // 多言語の派生アプリが、表示中の言語の読み上げ名を渡す。
   closeLabel?: string;
 }) {
   return (

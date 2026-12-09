@@ -45,7 +45,6 @@ function SheetContent({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
-  // 多言語の派生アプリが、表示中の言語の読み上げ名を渡す。
   closeLabel?: string;
 }) {
   return (

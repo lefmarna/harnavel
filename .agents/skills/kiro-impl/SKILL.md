@@ -18,10 +18,10 @@ You operate in two modes:
   - Implementation aligns with design and requirements
   - Task completion follows the selected review mode
 - **Review Mode**:
-  - Default is `off`
+  - Default is `required`
   - Accept explicit forms: `--review required|inline|off`
   - Also accept clear natural-language opt-outs such as `skip review` or `without review` as `off`
-  - If the request is ambiguous, keep `off`
+  - If the request is ambiguous, keep `required`
 </background_information>
 
 <instructions>
@@ -58,9 +58,9 @@ Select skills for the current task even when steering/spec context is already av
 - If task numbers provided in `$2` (e.g., "1.1" or "1,2,3"): **manual mode**
 - If no task numbers: **autonomous mode** (all pending tasks)
 - Determine review mode from the invocation:
-  - `--review required` → `required`
+  - `--review required` or omitted → `required`
   - `--review inline` → `inline`
-  - `--review off`, omitted, `skip review`, or `without review` → `off`
+  - `--review off`, `skip review`, or `without review` → `off`
 
 **Build task queue**:
 - Read tasks.md, identify actionable sub-tasks (X.Y numbering like 1.1, 2.3)

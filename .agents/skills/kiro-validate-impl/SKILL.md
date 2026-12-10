@@ -61,7 +61,7 @@ If multi-agent is not available, run checks sequentially in main context.
 
 After all checks complete, synthesize findings for GO/NO-GO/MANUAL_VERIFY_REQUIRED assessment.
 
-Unless task-local review ran (`--review required` or `inline`; the default is `off`), tighten scrutiny on obvious task-level gaps that surface during integration validation and call out that reduced review coverage in the report.
+If the implementation run explicitly skipped task-local review (for example `--review off`), tighten scrutiny on obvious task-level gaps that surface during integration validation and call out that reduced review coverage in the report.
 
 ### 2. Load Context
 

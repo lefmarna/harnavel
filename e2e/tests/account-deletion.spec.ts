@@ -30,3 +30,14 @@ test("本人確認済みならパスワードを入力せずにアカウント�
   ).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("削除の確認ダイアログは日本語の名前の閉じるボタンで閉じられる", async ({ page }) => {
+  const user = createUser();
+  await openConfirmedSettings(page, user, "profile");
+
+  await page.locator('[data-test="delete-user-button"]').click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(PROFILE_URL);
+});

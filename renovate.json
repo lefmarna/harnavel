@@ -43,6 +43,12 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "vp は自身と同じリリースの core でないと起動しないため、Vite の差し替え先と vite-plus を major も分けずに同じ PR で上げる。どちらかが承認待ちなら PR ごと待つ。",
+      "matchPackageNames": ["vite-plus", "@voidzero-dev/vite-plus-core"],
+      "groupName": "vite-plus",
+      "separateMajorMinor": false
+    },
+    {
       "description": "PHP、MariaDB、Composer は XServer と配備手順の版に合わせて手で更新する。",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["php", "cimg/php", "mariadb", "composer"],

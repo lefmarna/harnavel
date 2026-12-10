@@ -24,7 +24,10 @@ documentation rather than the template's.
 ## Step 2: Update Project Files
 
 `docs/generated/**`, `docs/testing-as-spec.md`, `docs/adr/template/**`, the policy in
-`docs/adr/README.md`, and the README scaffold itself stay as the template ships them. Update:
+`docs/adr/README.md`, and the README scaffold itself stay as the template ships them. Apply
+[TADR-0003](../../../docs/adr/template/0003-template-ownership.md) in the derived checkout.
+Remove the inherited `README.en.md`, `LICENSE`, and `.github/SECURITY.md`, set the `composer.json`
+license to `proprietary`, and retain `THIRD_PARTY_NOTICES.md`. Update the following files.
 
 - **`README.md`**: build from [the derived-app README scaffold](assets/README.md), not Harnavel's
   root README; its links are relative to the repository root. Keep all text outside the marker
@@ -49,7 +52,7 @@ documentation rather than the template's.
 
 ## Step 3: Set Up, Verify, and Report
 
-1. Present the edits for approval.
+1. Check the resulting file tree and `composer.json` against TADR-0003. Present the diff for approval.
 2. Run `mise run setup` in the primary checkout and keep the `app` container running, because the
    pre-commit hook analyzes PHP inside it. Run `pnpm lint:docs`, and confirm every README
    placeholder is replaced, each app block occurs once with its markers, and text outside the

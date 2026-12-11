@@ -69,6 +69,17 @@ Special cases:
 - **E2E**: keep the app's dedicated E2E database; deleted E2E-only environment files and HTTP helper
   routes stay deleted. `e2e/global-setup.ts` stays shared; an app needing process setup points
   Playwright at an app-owned wrapper that calls its default export.
+- **UI-bound E2E tests** (every `e2e/tests/accessible-names-*.spec.ts`, and any shared test that
+  operates a UI the app may lay out differently): the app keeps the tests whose UI it has, meaning
+  its pre-pull screens render it or this merge adds it to them, so a UI the merge breaks fails its
+  test instead of losing it. Decide on each test the pull adds or changes, tracing the UI from the
+  rendered page through its layout, since unused `components/ui/` files linger:
+  - The app has the UI: keep the test, changing only names the app words differently.
+  - The app has its own counterpart: rewrite the test in place for it.
+  - The app has neither: delete the test.
+
+  A kept test fails when its UI is missing: existing browser-support skips stay, but the UI's
+  absence never skips a test or an assertion.
 - **Translation keys** travel with their consumer: skip a template key whose screen, request, or
   mailable the app replaced or dropped, since in a bilingual app a parity test would enforce
   translating copy nobody renders.
@@ -86,10 +97,10 @@ Special cases:
 3. For each path in `git diff --diff-filter=U --name-only`, read both sides and nearby tests,
    classify each hunk as shared, hybrid, or app-owned, and remove dead code the resolution leaves.
 4. Reconcile dependency inputs and required shared fixes per the dependency reference, README
-   against the scaffold, and the shared Cloudflare/XServer baseline across
-   `.github/workflows/delivery.yml`, `.htaccess`, `.htaccess.develop`, `public/.htaccess`,
-   `public/index.php`, and `docs/infrastructure.md`, checking cleanly merged paths too. Regenerate
-   Wayfinder output when its inputs changed.
+   against the scaffold, UI-bound E2E tests against the app's screens, and the shared
+   Cloudflare/XServer baseline across `.github/workflows/delivery.yml`, `.htaccess`,
+   `.htaccess.develop`, `public/.htaccess`, `public/index.php`, and `docs/infrastructure.md`,
+   checking cleanly merged paths too. Regenerate Wayfinder output when its inputs changed.
 5. List app paths the template once deleted and still omits, then delete each template leftover or
    keep each app-owned path after checking its template history and current consumers:
 

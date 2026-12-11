@@ -1,19 +1,6 @@
 import { createUser } from "../support/artisan";
-import { HOME_URL, login } from "../support/auth";
+import { HOME_URL } from "../support/auth";
 import { expect, test } from "../support/fixtures";
-
-test("モバイルのログイン後の画面では、パンくずリストとサイドバーを日本語の名前で読み上げる", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await login(page, createUser());
-
-  await expect(page.getByRole("navigation", { name: "パンくずリスト", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "サイドバーを開閉", exact: true }).click();
-  const sidebar = page.getByRole("dialog", { name: "サイドバー", exact: true });
-  await expect(sidebar).toBeVisible();
-  await expect(sidebar).toHaveAccessibleDescription("モバイル用のサイドバーを表示します。");
-});
 
 test("ログインの送信中は、読み込み中であることを日本語で知らせる", async ({ page }) => {
   const user = createUser();

@@ -1,4 +1,5 @@
 <!-- app:overview:start -->
+
 # {{PROJECT_NAME}}
 
 {{PROJECT_OVERVIEW}}
@@ -6,12 +7,12 @@
 
 ## 技術構成
 
-| Layer          | Technology                                                              |
-| -------------- | ----------------------------------------------------------------------- |
-| Backend        | Laravel 13, PHP 8.5, Fortify                                            |
-| Frontend       | React 19, Inertia v3, TypeScript                                        |
-| Styling        | Tailwind CSS v4, Radix UI                                               |
-| Testing        | Pest v5, Playwright                                                     |
+| Layer          | Technology                                                             |
+| -------------- | ---------------------------------------------------------------------- |
+| Backend        | Laravel 13, PHP 8.5, Fortify                                           |
+| Frontend       | React 19, Inertia v3, TypeScript                                       |
+| Styling        | Tailwind CSS v4, Radix UI                                              |
+| Testing        | Pest v5, Playwright                                                    |
 | Infrastructure | Local: Docker (Nginx, MariaDB, Mailpit) / Deploy: Cloudflare + XServer |
 
 ## 前提環境

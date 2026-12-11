@@ -1,9 +1,16 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, extname, join } from "node:path";
 
 const isAntigravity = process.argv.includes("--format=antigravity");
+
+// 直せない失敗で停止できなくなるのを防ぐ。stop_hook_active は「2回目以降か」しか表さないため、回数は自分で数える。
+const MAX_BLOCKS = 3;
+
+// run-pest-locked.sh が、ほかの Pest の実行中に返す終了コード。
+const PEST_LOCKED = 75;
 
 const OXFMT_EXTS = new Set([
   ".cjs",
@@ -40,6 +47,11 @@ function emitOk() {
   }
 }
 
+function emitGiveUp(systemMessage) {
+  // Antigravity には利用者向けの表示欄がない。
+  console.log(JSON.stringify(isAntigravity ? {} : { systemMessage }));
+}
+
 function emitBlock(reason) {
   console.log(
     JSON.stringify({
@@ -52,16 +64,14 @@ function emitBlock(reason) {
 async function main() {
   const payload = JSON.parse(readFileSync(0, "utf8"));
 
-  if (payload.stop_hook_active) {
-    emitOk();
-
-    return;
-  }
+  const blocksFile = join(tmpdir(), `stop-verify-${payload.session_id ?? payload.conversationId}`);
+  const blocks = existsSync(blocksFile) ? Number(readFileSync(blocksFile, "utf8")) : 0;
 
   const repo = run(["git", "rev-parse", "--show-toplevel"]).stdout.trim();
   const { all, existing } = changedFiles(repo);
 
   if (all.length === 0) {
+    rmSync(blocksFile, { force: true });
     emitOk();
 
     return;
@@ -86,7 +96,7 @@ async function main() {
   const hasCiChange = all.some((file) => /^(\.circleci|\.github|scripts)\//.test(file));
   const hasPhp = phpAll.length > 0;
   const hasPnpm = hasCommand("pnpm");
-  const dockerReady = hasPhp && hasCommand("docker") && dockerAppRunning(repo);
+  const dockerReady = hasCommand("docker") && dockerAppRunning(repo);
 
   const fixFailures = [];
 
@@ -97,11 +107,11 @@ async function main() {
     });
   }
 
-  if (hasPhp && !dockerReady) {
+  if (hasPhp && !dockerReady && blocks === 0) {
     fixFailures.push({
       title: "PHP checks",
       output:
-        "The app container is not running, so Pint and Larastan were skipped. " +
+        "The app container is not running, so Pint, Larastan and Pest were skipped. " +
         "Start it with `mise run up` and stop again, or report that PHP checks did not run.",
     });
   }
@@ -202,23 +212,56 @@ async function main() {
     );
   }
 
+  if (dockerReady) {
+    tasks.push(
+      runAsync(
+        [
+          "docker",
+          "compose",
+          "exec",
+          "-T",
+          "app",
+          "scripts/run-pest-locked.sh",
+          "vendor/bin/pest",
+          "--tia",
+          "--compact",
+          "--colors=never",
+        ],
+        repo,
+        "Affected tests",
+        [0, PEST_LOCKED],
+      ),
+    );
+  }
+
   const failures = [
     ...fixFailures,
     ...(await Promise.all(tasks)).filter((result) => result !== null),
   ];
 
-  if (failures.length) {
-    const reason = [
-      "Verification failed before completion. Fix these issues before completing the task.",
-      ...failures.map((f) => `\n[${f.title}]\n${f.output}`),
-    ].join("\n");
-
-    emitBlock(reason);
+  if (failures.length === 0) {
+    rmSync(blocksFile, { force: true });
+    emitOk();
 
     return;
   }
 
-  emitOk();
+  const details = failures.map((f) => `\n[${f.title}]\n${f.output}`);
+
+  if (blocks >= MAX_BLOCKS) {
+    rmSync(blocksFile, { force: true });
+    emitGiveUp(["検証に失敗したまま停止しました。", ...details].join("\n"));
+
+    return;
+  }
+
+  writeFileSync(blocksFile, String(blocks + 1));
+  emitBlock(
+    [
+      "Verification failed before completion. Fix these issues before completing the task.",
+      ...details,
+    ].join("\n"),
+  );
 }
 
 try {
@@ -281,7 +324,7 @@ function captureFailure(command, cwd, title, failures) {
   });
 }
 
-function runAsync(command, cwd, title) {
+function runAsync(command, cwd, title, passing = [0]) {
   return new Promise((resolve) => {
     const child = spawn(command[0], command.slice(1), { cwd });
     let stdout = "";
@@ -297,7 +340,7 @@ function runAsync(command, cwd, title) {
       resolve({ title, output: `Failed to spawn: ${error.message}` });
     });
     child.on("close", (status) => {
-      if (status === 0) {
+      if (passing.includes(status)) {
         resolve(null);
 
         return;

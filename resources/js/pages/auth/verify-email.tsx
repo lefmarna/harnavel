@@ -7,7 +7,7 @@ import AuthLayout from "@/layouts/auth-layout";
 import { logout } from "@/routes";
 import { send } from "@/routes/verification";
 
-export default function VerifyEmail({ status }: { status?: string }) {
+export default function VerifyEmail({ status }: { status: string | null }) {
   return (
     <AuthLayout>
       {status === "verification-link-sent" && (

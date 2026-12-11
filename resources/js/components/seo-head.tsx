@@ -56,7 +56,7 @@ export default function SeoHead({
   const pageTitle = resolvedTitle ? `${resolvedTitle} - ${siteName}` : siteName;
 
   return (
-    <Head title={resolvedTitle}>
+    <Head title={resolvedTitle ?? undefined}>
       <meta head-key="description" name="description" content={metaDescription} />
       {metaRobots ? <meta head-key="robots" name="robots" content={metaRobots} /> : null}
       <meta head-key="googlebot" name="googlebot" content={metaGooglebot} />

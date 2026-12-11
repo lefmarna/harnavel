@@ -16,8 +16,8 @@ timestamp and exception class.
 
 ## Sensitive data
 
-Messages are English; details go through the context array. Never log passwords, tokens, secrets,
-email addresses, phone numbers, names, request dumps, or query bindings.
+Never log passwords, tokens, secrets, email addresses, phone numbers, names, request dumps, or query
+bindings.
 
 A caught exception is logged as `['exception_class' => $e::class]`, never as the object or its
 message: `QueryException` puts its bindings in the message, and a mail transport failure quotes the

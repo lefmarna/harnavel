@@ -31,7 +31,7 @@ class GoogleAuthService implements GoogleAuthServiceContract
     {
         $name = $this->normalizeName($name, $email);
 
-        $lowercaseUsernames = (bool) config('fortify.lowercase_usernames');
+        $lowercaseUsernames = config()->boolean('fortify.lowercase_usernames');
         $email = EmailAddress::normalize($email);
 
         try {

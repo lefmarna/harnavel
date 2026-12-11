@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Password;
+
+mutates(ResetUserPassword::class);
 
 describe('ログイン', function () {
     it('ログイン画面から認証できる', function () {

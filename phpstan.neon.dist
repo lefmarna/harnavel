@@ -7,14 +7,19 @@ parameters:
         - app/
         - bootstrap/app.php
         - bootstrap/providers.php
+        - bootstrap/security-headers.php
         - config/
         - database/
+        - lang/
+        - public/index.php
         - routes/
         - tests/Support/
 
     level: max
 
     parseModelCastsMethod: true
+    checkModelProperties: true
+    checkMissingTranslations: true
 
     checkMissingCallableSignature: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
@@ -22,3 +27,15 @@ parameters:
     reportAnyTypeWideningInVarTag: true
     reportPossiblyNonexistentConstantArrayOffset: true
     reportPossiblyNonexistentGeneralArrayOffset: true
+    reportIgnoresWithoutComments: true
+
+    ignoreErrors:
+        # make:factory が生成する definition() の型は、checkModelProperties が求める型より広い。
+        -
+            identifier: method.childReturnType
+            path: database/factories/*
+            reportUnmatched: false
+
+rules:
+    - Tests\Support\PHPStan\LogContextRule
+    - Tests\Support\PHPStan\RepositoryOwnedModelRule

@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Mail;
 use Laravel\Passkeys\Events\PasskeyRegistered;
 use Symfony\Component\Mailer\Exception\TransportException;
 
+mutates(GoogleAuthService::class);
+
 function changePasswordFromSettings(User $user): void
 {
     test()->actingAs($user)

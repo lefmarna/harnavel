@@ -22,10 +22,10 @@ A release pull request whose merge result has the same tree as `develop` skips `
 ## Mutation testing and releases
 
 Mutation testing never gates a deployment, and a full run grows with the codebase. It runs on pull
-requests into `main`; pull requests into `develop` rely on local `mise run mutate --min=100`. Keep
-the release pull request a draft until releasing, because a ready one reruns `mutation` on every
-push to `develop`, and never enable automatic head-branch deletion, which would delete `develop` on
-the release merge.
+requests into `main`; pull requests into `develop` rely on local runs scoped to the changed classes.
+Keep the release pull request a draft until releasing, because a ready one reruns `mutation` on
+every push to `develop`, and never enable automatic head-branch deletion, which would delete
+`develop` on the release merge.
 
 ## Dependency updates
 

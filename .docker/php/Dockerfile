@@ -28,6 +28,9 @@ RUN apt-get update \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
+# Linux の bind mount ではホスト所有のまま見え、root の Git がリポジトリを拒む。
+RUN git config --system --add safe.directory /app
+
 WORKDIR /app
 
 # 参照アプリ生成（update-laravel-packages スキル）専用の使い捨てステージ。

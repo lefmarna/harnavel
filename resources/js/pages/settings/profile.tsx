@@ -29,7 +29,7 @@ export default function Profile({
   status,
 }: {
   mustVerifyEmail: boolean;
-  status?: string;
+  status: string | null;
 }) {
   const { auth } = usePage<SharedData>().props;
   const form = useRef<FormComponentRef>(null);

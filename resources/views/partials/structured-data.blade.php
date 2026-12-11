@@ -6,7 +6,7 @@
     $siteUrl = rtrim((string) config('app.url', url('/')), '/');
     $logoUrl = asset('apple-touch-icon.png');
     $author = config('app.author');
-    $featureList = __('pages.site.features');
+    $featureList = data_get(__('pages'), 'site.features');
     $inLanguage = str_replace('_', '-', app()->getLocale());
     $pageTitle = is_string($title ?? null) && $title !== '' ? $title : $siteName;
     $pageDescription = is_string($description ?? null) && $description !== '' ? $description : $siteDescription;

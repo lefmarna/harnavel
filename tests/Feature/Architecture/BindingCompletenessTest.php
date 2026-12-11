@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
+
 describe('サービスコンテナ登録の実在検証', function () {
     it('Contract は singleton 登録され対応する実装へ解決される', function (string $pattern) {
         $files = glob(app_path($pattern));
@@ -27,4 +29,13 @@ describe('サービスコンテナ登録の実在検証', function () {
         'Repositories' => 'Repositories/*/*RepositoryContract.php',
         'Services' => 'Services/*/*ServiceContract.php',
     ]);
+
+    it('Repositories に置くクラスはすべて契約を実装する', function () {
+        foreach (File::allFiles(app_path('Repositories')) as $file) {
+            $class = 'App\\Repositories\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
+
+            expect(str_ends_with($class, 'RepositoryContract') || preg_grep('/RepositoryContract$/', class_implements($class)))
+                ->toBeTruthy("{$class} should implement its <Model>RepositoryContract.");
+        }
+    });
 });

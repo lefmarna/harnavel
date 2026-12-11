@@ -2,15 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryContract;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Tests\Support\FakeUserRepository;
+
+mutates(ResetUserPassword::class);
 
 describe('パスワード再設定', function () {
     it('未登録や送信直後のメールアドレスにも送信時と同じ応答を返す', function (Closure $email) {
@@ -96,6 +102,7 @@ describe('パスワード再設定', function () {
     });
 
     it('メール未確認のアカウントを再設定するとパスキーと Google 連携を外して確認済みにする', function () {
+        Log::spy();
         $user = User::factory()->unverified()->create(['google_id' => 'registrant-google']);
         $user->passkeys()->create([
             'name' => '先に登録した第三者のパスキー',
@@ -116,6 +123,36 @@ describe('パスワード再設定', function () {
             ->and($user->email_verified_at)->not->toBeNull()
             ->and($user->google_id)->toBeNull()
             ->and($user->passkeys()->count())->toBe(0);
+        Log::shouldHaveReceived('info')->with('Unverified account credentials were revoked by password reset.', [
+            'user_id' => $user->getKey(),
+        ])->once();
+    });
+
+    it('再設定する利用者の行をロックし、渡された利用者にも確定した値を写す', function () {
+        $user = User::factory()->create();
+        $foundWithLock = false;
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
+            find: function (string|int $id, bool $lock) use (&$foundWithLock): ?User {
+                $foundWithLock = $lock;
+
+                return User::query()->find($id);
+            },
+            save: fn (User $saved) => $saved->save(),
+        ));
+
+        app(ResetUserPassword::class)->reset($user, [
+            'token' => Password::createToken($user),
+            'password' => 'new-password1',
+            'password_confirmation' => 'new-password1',
+        ]);
+
+        $saved = User::query()->findOrFail($user->getKey());
+
+        expect($foundWithLock)->toBeTrue()
+            ->and(Hash::check('new-password1', $saved->password))->toBeTrue()
+            ->and($user->password)->toBe($saved->password)
+            ->and($user->session_generation)->toBe($saved->session_generation)
+            ->and($user->isDirty())->toBeFalse();
     });
 
     // 旧アドレス宛てのトークンで、変更後のアドレスまで所有を示したことにさせない。

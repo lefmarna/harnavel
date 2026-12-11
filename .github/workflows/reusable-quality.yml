@@ -138,6 +138,9 @@ jobs:
         with:
           args: -color
 
+      - name: Lint Shell Scripts
+        run: git ls-files '*.sh' .vite-hooks | xargs shellcheck
+
       - name: Lint Markdown Links
         run: pnpm run lint:docs
 

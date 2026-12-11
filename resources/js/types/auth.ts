@@ -4,8 +4,8 @@ export type User = {
   email: string;
   avatar: string | null;
   email_verified_at: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
 };
 
 export type Passkey = {
@@ -29,8 +29,8 @@ export type Tracking = {
 };
 
 export type SeoData = {
-  title?: string;
-  description?: string;
+  title?: string | null;
+  description?: string | null;
   robots?: string;
   googlebot?: string;
   image?: string;
@@ -55,5 +55,4 @@ export type SharedData = {
     status: string | null;
     error: string | null;
   };
-  [key: string]: unknown;
 };

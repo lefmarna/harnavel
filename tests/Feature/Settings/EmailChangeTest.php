@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Mail\EmailChangedMail;
 use App\Mail\VerifyNewEmailMail;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryContract;
+use App\Services\Account\EmailChangeService;
 use App\Services\Observability\ProductionExceptionNotifier;
 use App\ViewModels\Auth\EmailLinkPageViewModel;
 use Illuminate\Http\Request;
@@ -13,8 +15,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Tests\Support\FakeUserRepository;
 
-mutates(EmailLinkPageViewModel::class);
+mutates(EmailChangeService::class, EmailLinkPageViewModel::class);
 
 function requestEmailChange(User $user, string $email): string
 {
@@ -135,6 +138,24 @@ describe('メールアドレスの変更', function () {
             ->and($user->email_verified_at)->not->toBeNull();
     });
 
+    it('確定するときは利用者の行をロックする', function () {
+        $user = User::factory()->create(['email' => 'old@example.com']);
+        $url = requestEmailChange($user, 'new@example.com');
+        $foundWithLock = false;
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
+            find: function (string|int $id, bool $lock) use (&$foundWithLock): ?User {
+                $foundWithLock = $lock;
+
+                return User::query()->find($id);
+            },
+            save: fn (User $saved) => $saved->save(),
+        ));
+
+        $this->post($url)->assertRedirect(route('email-change.completed'));
+
+        expect($foundWithLock)->toBeTrue();
+    });
+
     it('変更の完了画面は再読み込みしても完了を表示する', function () {
         $this->get(route('email-change.completed'))
             ->assertOk()
@@ -211,6 +232,20 @@ describe('メールアドレスの変更', function () {
         $this->post($first)->assertRedirect(route('email-change.failed'));
 
         expect($user->refresh()->email)->toBe('second@example.com');
+    });
+
+    it('確認日時が同じままメールアドレスだけが変わっていても確認リンクを使えず、失敗を記録する', function () {
+        $user = User::factory()->create(['email' => 'old@example.com']);
+        $url = requestEmailChange($user, 'new@example.com');
+        $user->forceFill(['email' => 'other@example.com'])->save();
+        Log::spy();
+
+        $this->post($url)->assertRedirect(route('email-change.failed'));
+
+        expect($user->refresh()->email)->toBe('other@example.com');
+        Log::shouldHaveReceived('warning')->with('Email change could not be confirmed.', [
+            'user_id' => (string) $user->getKey(),
+        ])->once();
     });
 
     it('変更の失敗画面は再読み込みしても失敗を表示する', function () {

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Services\Account\SessionRevocation;
 use Illuminate\Support\Facades\Log;
+
+mutates(SessionRevocation::class);
 
 describe('他のすべての端末からログアウト', function () {
     it('他の端末のセッションを失効させ、今の端末はログインを保つ', function () {

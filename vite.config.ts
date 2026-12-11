@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
       categories: {
         correctness: "error",
       },
-      plugins: ["import", "typescript", "unicorn", "oxc", "react"],
+      plugins: ["import", "jsx-a11y", "typescript", "unicorn", "oxc", "react"],
       options: {
         reportUnusedDisableDirectives: "error",
       },
@@ -72,6 +72,16 @@ export default defineConfig(({ mode }) => {
         "eslint/no-fallthrough": "error",
         "import/default": "off",
         "import/namespace": "off",
+        // 正しい ARIA の部品や props で中身を渡す部品にも反応するため、外す。
+        "jsx-a11y/control-has-associated-label": "off",
+        "jsx-a11y/heading-has-content": "off",
+        "jsx-a11y/interactive-supports-focus": "off",
+        "jsx-a11y/no-autofocus": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+        "jsx-a11y/no-redundant-roles": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/tabindex-no-positive": "off",
         "react/rules-of-hooks": "error",
         "react/capitalized-calls": "warn",
         "typescript/ban-ts-comment": "error",

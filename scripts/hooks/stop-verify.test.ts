@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, it, type TestContext } from "node:test";
+
+const hook = path.resolve(import.meta.dirname, "stop-verify.mjs");
+
+function workspace(t: TestContext) {
+  const root = mkdtempSync(path.join(tmpdir(), "harnavel-stop-verify-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = path.join(root, "repo");
+  const env = {
+    PATH: [root, "/usr/bin", "/bin"].join(path.delimiter),
+    TMPDIR: root,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+  };
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], {
+      cwd: repo,
+      env,
+      stdio: "pipe",
+    });
+  const command = (name: string, script: string) =>
+    writeFileSync(path.join(root, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+
+  execFileSync("git", ["init", "-q", repo], { env });
+  git("commit", "-q", "--allow-empty", "-m", "initial");
+  const change = () => writeFileSync(path.join(repo, "changed.php"), "<?php\n");
+  change();
+
+  return {
+    change,
+    revert: () => rmSync(path.join(repo, "changed.php")),
+    /** pest の終了コードを指定すると、ほかの検査はすべて成功する。 */
+    container: (pest: number) => {
+      command(
+        "docker",
+        `case "$*" in *" ps "*) echo app ;; *pest*) echo "pest output"; exit ${pest} ;; esac`,
+      );
+    },
+    stoppedContainer: () => {
+      command("docker", "");
+    },
+    stop: (payload: object = { session_id: "one" }, ...args: string[]) => {
+      const output = execFileSync(process.execPath, [hook, ...args], {
+        cwd: repo,
+        env,
+        encoding: "utf8",
+        input: JSON.stringify(payload),
+      });
+
+      return (output === "" ? {} : JSON.parse(output)) as {
+        decision?: string;
+        reason?: string;
+        systemMessage?: string;
+      };
+    },
+  };
+}
+
+describe("停止前の検証", function () {
+  it("影響するテストが失敗したら、失敗の内容を添えて差し戻す", function (t) {
+    const { container, stop } = workspace(t);
+    container(1);
+
+    const result = stop();
+
+    assert.equal(result.decision, "block");
+    assert.match(result.reason ?? "", /pest output/);
+  });
+
+  it("ほかの Pest が実行中でテストを走らせられないときは差し戻さない", function (t) {
+    const { container, stop } = workspace(t);
+    container(75);
+
+    assert.deepEqual(stop(), {});
+  });
+
+  it("直らない失敗は3回差し戻し、その後は失敗したままであることを利用者に知らせて停止を許す", function (t) {
+    const { container, stop } = workspace(t);
+    container(1);
+
+    const decisions = [1, 2, 3].map(
+      (count) => stop({ session_id: "one", stop_hook_active: count > 1 }).decision,
+    );
+    const last = stop({ session_id: "one", stop_hook_active: true });
+
+    assert.deepEqual(decisions, ["block", "block", "block"]);
+    assert.equal(last.decision, undefined);
+    assert.match(last.systemMessage ?? "", /pest output/);
+    assert.equal(stop().decision, "block");
+  });
+
+  it("Antigravity にも同じ回数だけ差し戻す", function (t) {
+    const { container, stop } = workspace(t);
+    container(1);
+
+    const results = [1, 2, 3, 4].map(() => stop({ conversationId: "one" }, "--format=antigravity"));
+
+    assert.deepEqual(
+      results.map(({ decision }) => decision),
+      ["continue", "continue", "continue", undefined],
+    );
+  });
+
+  it("直ったら数え直し、ほかのセッションの回数とも混ぜない", function (t) {
+    const { container, stop } = workspace(t);
+    container(1);
+    stop();
+    stop();
+    container(0);
+    assert.deepEqual(stop(), {});
+    container(1);
+
+    assert.deepEqual(
+      [1, 2, 3].map(() => stop().decision),
+      ["block", "block", "block"],
+    );
+    assert.equal(stop({ session_id: "two" }).decision, "block");
+  });
+
+  it("変更がなくなったら数え直す", function (t) {
+    const { change, container, revert, stop } = workspace(t);
+    container(1);
+    stop();
+    stop();
+    stop();
+    revert();
+    assert.deepEqual(stop(), {});
+    change();
+
+    assert.equal(stop().decision, "block");
+  });
+
+  it("コンテナが動いていないことは1回だけ伝える", function (t) {
+    const { stoppedContainer, stop } = workspace(t);
+    stoppedContainer();
+
+    assert.equal(stop().decision, "block");
+    assert.deepEqual(stop(), {});
+  });
+});

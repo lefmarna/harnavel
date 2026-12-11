@@ -6,7 +6,9 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Passkeys\DeletePasskey;
 use App\Http\Middleware\RejectRevokedSessions;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryContract;
 use App\Services\Account\SessionRevocation;
+use App\Support\RememberCookie;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
@@ -22,10 +24,11 @@ use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Passkey;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Uid\Uuid;
+use Tests\Support\FakeUserRepository;
 use Webauthn\CredentialRecord;
 use Webauthn\TrustPath\EmptyTrustPath;
 
-mutates(RejectRevokedSessions::class);
+mutates(RejectRevokedSessions::class, RememberCookie::class, SessionRevocation::class);
 
 function resetPasswordElsewhere(User $user): void
 {
@@ -346,6 +349,30 @@ describe('セッションの失効', function () {
         Auth::login($loadedBeforeRevocation, remember: true);
 
         expect($user->refresh()->getRememberToken())->toBe($owner->getRememberToken());
+    });
+
+    it('失効していないことは、利用者の行をロックして確かめる', function () {
+        $user = User::factory()->create();
+        $foundWithLock = false;
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
+            find: function (string|int $id, bool $lock) use (&$foundWithLock): ?User {
+                $foundWithLock = $lock;
+
+                return User::query()->find($id);
+            },
+        ));
+
+        expect(app(SessionRevocation::class)->lockUnrevoked($user)->is($user))->toBeTrue()
+            ->and($foundWithLock)->toBeTrue();
+    });
+
+    it('失効させた後の利用者に未保存の変更を残さず、次の保存で古い値を書き戻さない', function () {
+        $user = User::factory()->create();
+
+        app(SessionRevocation::class)->revokeOtherSessions(app('session')->driver(), $user);
+
+        expect($user->session_generation)->toBe(1)
+            ->and($user->isDirty())->toBeFalse();
     });
 
     it('パスキー削除後のセッション更新に失敗しても、確定済みの削除をログに残す', function () {

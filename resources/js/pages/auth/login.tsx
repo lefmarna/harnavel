@@ -17,8 +17,8 @@ import { store } from "@/routes/login";
 import { request } from "@/routes/password";
 
 type Props = {
-  error?: string;
-  status?: string;
+  error: string | null;
+  status: string | null;
   canResetPassword: boolean;
   canRegister: boolean;
   canGoogleLogin: boolean;

@@ -89,7 +89,7 @@ class EmailChangeService
      */
     private function accountState(User $user): string
     {
-        return $user->session_generation.'|'.$user->email_verified_at?->getTimestamp();
+        return sprintf('%s|%s', $user->session_generation, $user->email_verified_at?->getTimestamp());
     }
 
     private function nextVerificationTime(User $user): CarbonImmutable

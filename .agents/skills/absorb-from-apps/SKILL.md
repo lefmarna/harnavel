@@ -40,16 +40,17 @@ if [ "$dirty" -ne 0 ]; then exit 1; fi
 
 ### 2. Inventory Drift
 
-Compare each app against `<REMOTE>/main` across files tracked by the template:
+From the template root, pass the remote name and one checkout path per app to the
+[inventory script](scripts/inventory.mjs). This example uses two sibling checkouts.
 
 ```bash
-git ls-files > /tmp/tpl.txt
-for d in <APPS>; do
-  echo "## $d"
-  git -C "$d" diff "$REMOTE/main" --name-only | sort > /tmp/app.txt
-  comm -12 <(sort /tmp/tpl.txt) /tmp/app.txt
-done
+node .agents/skills/absorb-from-apps/scripts/inventory.mjs "${REMOTE:-template}" ../app-one ../app-two
 ```
+
+Review `trackedDrift` for changes to template paths. Report app additions that recur across repositories.
+`samePath` groups matches at one path, even when implementations differ. `sameContent` groups
+identical files with different names. Use the app and path of each match for the ownership review
+in step 3.
 
 Two or more apps byte-identical to each other but different from the template suggest the
 template is behind. Determine drift direction from history or content before acting:

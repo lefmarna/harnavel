@@ -30,6 +30,11 @@ jobs:
     if: ${{ !github.event.pull_request.draft && (github.event_name != 'pull_request' || vars.E2E_RECORD_BUCKET == '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # 1つのジョブでは上限の30分に届くため、宣言したクラスを分けて並列に試す。
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
 
     services:
       mariadb-testing:
@@ -81,7 +86,7 @@ jobs:
         run: mkdir -p vendor/pestphp/pest-plugin-mutate/.temp/mutations
 
       - name: Run mutation testing
-        run: ./vendor/bin/pest --mutate --covered-only --no-progress --min=100
+        run: scripts/ci/run-mutation-shard.sh ${{ matrix.shard }} ${{ strategy.job-total }}
         env:
           DB_HOST: 127.0.0.1
           GOOGLE_CLIENT_ID: test-client-id

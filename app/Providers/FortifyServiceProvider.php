@@ -179,7 +179,9 @@ class FortifyServiceProvider extends ServiceProvider
                 : [],
         ]);
 
-        // Fortify のルートには個別にミドルウェアを付けられないため、ルート名で上限を選ぶ。
+        RateLimiter::for('confirm-password', fn (Request $request): Limit => Limit::perMinute(5)->by($this->userKey($request)));
+
+        // Fortify に専用のリミッター設定がない操作だけ、ルート名で上限を選ぶ。
         RateLimiter::for('fortify', function (Request $request) {
             $ip = $request->ip() ?? '';
 
@@ -187,7 +189,6 @@ class FortifyServiceProvider extends ServiceProvider
                 'register.store' => Limit::perHour(10)->by('register|'.$ip),
                 'password.email' => Limit::perHour(10)->by('password-email|'.$ip),
                 'password.update' => Limit::perMinute(10)->by('password-update|'.$ip),
-                'password.confirm.store' => Limit::perMinute(5)->by('password-confirm|'.$this->userKey($request)),
                 default => Limit::none(),
             };
         });

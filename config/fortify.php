@@ -121,8 +121,7 @@ return [
         'login' => 'login',
         'passkeys' => 'passkeys',
         'verification' => 'verification',
-        // 共通ミドルウェアと同じ名前にして、利用者ごとの制限に Fortify 既定の制限を重ねない。
-        'confirm-password' => 'fortify',
+        'confirm-password' => 'confirm-password',
     ],
 
     /*

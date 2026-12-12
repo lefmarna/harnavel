@@ -1,5 +1,6 @@
 import { Link } from "@inertiajs/react";
 
+import AppLogo from "@/components/app-logo";
 import { NavFooter } from "@/components/nav-footer";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
@@ -13,8 +14,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useNavigation } from "@/navigation";
-
-import AppLogo from "./app-logo";
 
 export function AppSidebar() {
   const { logoHref, mainNavItems, secondaryNavItems } = useNavigation();

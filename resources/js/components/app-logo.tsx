@@ -1,8 +1,7 @@
 import { usePage } from "@inertiajs/react";
 
+import AppLogoIcon from "@/components/app-logo-icon";
 import type { SharedData } from "@/types";
-
-import AppLogoIcon from "./app-logo-icon";
 
 export default function AppLogo() {
   const { appDisplayName } = usePage<SharedData>().props;

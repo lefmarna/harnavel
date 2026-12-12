@@ -13,16 +13,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 
-/**
- * Larastan は Blueprint::rememberToken() の nullable を推論できない。推論できるようになったら消す。
- *
- * @property string|null $remember_token
- */
 #[Fillable(['name', 'email', 'password', 'google_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
@@ -52,22 +46,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                 $user->setRememberToken(Str::random(60));
             }
         });
-    }
-
-    /**
-     * iOS Safari が生バイナリを破損するため、64バイトの ASCII hex を使う。
-     * https://github.com/laravel/passkeys-server/pull/42 が正式版へ入ったら削除する（TADR-0013）。
-     */
-    public function getPasskeyUserHandle(): string
-    {
-        /** @var int|string $key */
-        $key = $this->getKey();
-
-        return hash_hmac(
-            'sha256',
-            $this->getTable().'|'.$key,
-            Config::string('passkeys.user_handle_secret'),
-        );
     }
 
     public function markEmailAsVerified(): bool

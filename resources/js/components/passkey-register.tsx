@@ -1,5 +1,6 @@
 import { Transition } from "@headlessui/react";
 import { router, usePage } from "@inertiajs/react";
+import { ServerError } from "@laravel/passkeys";
 import { usePasskeyRegister } from "@laravel/passkeys/react";
 import { useState } from "react";
 
@@ -63,9 +64,9 @@ function AvailablePasskeyRegister({ onSuccess }: Props) {
       window.setTimeout(() => setRecentlyAdded(false), 2000);
       onSuccess();
     },
-    // 423 を含む汎用エラーでは画面を更新し、期限切れのパスワード確認へ遷移できるようにする。
+    // パスワード確認の期限が切れたら、設定画面を経由して確認後の戻り先を記録する。
     onError: (passkeyError) => {
-      if (passkeyError.name === "PasskeyError") {
+      if (passkeyError instanceof ServerError && passkeyError.status === 423) {
         router.reload();
       }
     },

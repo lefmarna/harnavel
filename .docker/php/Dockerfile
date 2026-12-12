@@ -1,6 +1,6 @@
 FROM php:8.5.13-fpm-bookworm AS app
 
-COPY --from=composer:2.10.3 /usr/bin/composer /usr/bin/composer
+COPY --from=composer/composer:2.11.4-bin /composer /usr/bin/composer
 
 RUN apt-get update \
   && apt-get install -y \

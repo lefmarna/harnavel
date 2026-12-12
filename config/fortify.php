@@ -121,6 +121,7 @@ return [
         'login' => 'login',
         'passkeys' => 'passkeys',
         'verification' => 'verification',
+        'confirm-password' => 'confirm-password',
     ],
 
     /*

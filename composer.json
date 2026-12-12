@@ -11,28 +11,26 @@
   "require": {
     "php": "^8.5",
     "inertiajs/inertia-laravel": "^3.0",
-    "laravel/fortify": "^1.37.2",
+    "laravel/fortify": "^1.45.0",
     "laravel/framework": "^13.17",
-    "laravel/socialite": "^5.31",
+    "laravel/socialite": "^5.33.0",
     "laravel/tinker": "^3.0",
     "laravel/wayfinder": "^0.1.14"
   },
   "require-dev": {
     "fakerphp/faker": "^1.24",
-    "guzzlehttp/guzzle": "^8.3",
-    "larastan/larastan": "^3.9",
-    "laravel-lang/lang": "^15.37.4",
+    "guzzlehttp/guzzle": "^8.7.0",
+    "larastan/larastan": "^3.16.0",
+    "laravel-lang/lang": "^20.3.1",
     "laravel/boost": "^2.2",
-    "laravel/pail": "^1.2.5",
     "laravel/pao": "^1.0.6",
     "laravel/pint": "^1.27",
-    "laravel/sail": "^1.53",
     "mockery/mockery": "^1.6",
     "nunomaduro/collision": "^8.9.3",
-    "pestphp/pest": "^5.3.4",
+    "pestphp/pest": "^5.4",
     "pestphp/pest-plugin-laravel": "^5.0",
     "psr/http-message": "^2.0",
-    "symfony/process": "^8.1"
+    "symfony/process": "^8.2.1"
   },
   "autoload": {
     "psr-4": {
@@ -89,21 +87,12 @@
       "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
     ]
   },
-  "extra": {
-    "laravel": {
-      "dont-discover": [],
-      "installer": {
-        "post-create-project": []
-      }
-    }
-  },
   "config": {
     "optimize-autoloader": true,
     "preferred-install": "dist",
     "sort-packages": true,
     "allow-plugins": {
-      "pestphp/pest-plugin": true,
-      "php-http/discovery": true
+      "pestphp/pest-plugin": true
     }
   },
   "minimum-stability": "stable",

@@ -141,7 +141,7 @@ jobs:
         uses: shivammathur/setup-php@2.40.0
         with:
           php-version: 8.5
-          tools: composer:2.10.3
+          tools: composer:2.11.4
           coverage: none
 
       - name: Audit against the deployed release
@@ -309,10 +309,10 @@ jobs:
           for attempt in 1 2 3; do
             if ssh xserver \
               "test -x /usr/bin/php8.5 && \
-              test -r ~/opt/bin/composer-2.10.3 && \
-              composer_version=\$(/usr/bin/php8.5 ~/opt/bin/composer-2.10.3 --version --no-ansi) && \
+              test -r ~/opt/bin/composer-2.11.4 && \
+              composer_version=\$(/usr/bin/php8.5 ~/opt/bin/composer-2.11.4 --version --no-ansi) && \
               printf '%s\n' \"\$composer_version\" && \
-              printf '%s\n' \"\$composer_version\" | grep -Eq '^Composer version 2\.10\.3([[:space:]]|$)'"; then
+              printf '%s\n' \"\$composer_version\" | grep -Eq '^Composer version 2\.11\.4([[:space:]]|$)'"; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -515,7 +515,7 @@ jobs:
             # shellcheck disable=SC2029
             ssh xserver \
               "cd -- \"$DEPLOY_DIRECTORY\" && \
-              /usr/bin/php8.5 ~/opt/bin/composer-2.10.3 install --no-dev --no-interaction --optimize-autoloader && \
+              /usr/bin/php8.5 ~/opt/bin/composer-2.11.4 install --no-dev --no-interaction --optimize-autoloader && \
               /usr/bin/php8.5 artisan down --render='errors::503' --retry=60 && \
               [ -s storage/framework/down ] && \
               [ -r storage/framework/maintenance.php ] && \

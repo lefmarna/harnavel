@@ -1,8 +1,7 @@
 import inertia from "@inertiajs/vite";
 import { wayfinder } from "@laravel/vite-plugin-wayfinder";
-import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import laravel from "laravel-vite-plugin";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
@@ -37,7 +36,7 @@ export default defineConfig(({ mode }) => {
       port: vitePort,
       strictPort: true,
       watch: {
-        ignored: ["**/playwright-report/**"],
+        ignored: ["**/.agents/**", "**/.claude/**", "**/vendor/**", "**/playwright-report/**"],
       },
     },
     optimizeDeps: {
@@ -50,10 +49,7 @@ export default defineConfig(({ mode }) => {
       }),
       // 既定では app.tsx を SSR エントリとみなして dev サーバーが読み込もうとする。
       inertia({ ssr: false }),
-      react(),
-      babel({
-        presets: [reactCompilerPreset()],
-      }),
+      react({ compiler: true }),
       tailwindcss(),
       wayfinder({
         formVariants: true,

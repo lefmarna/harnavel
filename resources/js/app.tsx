@@ -1,12 +1,12 @@
 import { createInertiaApp } from "@inertiajs/react";
 import type { ReactNode } from "react";
 
-import { GoogleAnalyticsTracker } from "./components/functional";
-import SeoHead from "./components/seo-head";
+import { GoogleAnalyticsTracker } from "@/components/functional";
+import SeoHead from "@/components/seo-head";
+import { initializeTheme } from "@/hooks/use-appearance";
+import { resolveAppName } from "@/lib/app-name";
 
 import "../css/app.css";
-import { initializeTheme } from "./hooks/use-appearance";
-import { resolveAppName } from "./lib/app-name";
 
 const configuredAppName: unknown = import.meta.env.VITE_APP_NAME;
 const appName = resolveAppName(configuredAppName);

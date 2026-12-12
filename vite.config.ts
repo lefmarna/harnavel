@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
       port: vitePort,
       strictPort: true,
       watch: {
-        ignored: ["**/playwright-report/**"],
+        ignored: ["**/.agents/**", "**/.claude/**", "**/vendor/**", "**/playwright-report/**"],
       },
     },
     optimizeDeps: {

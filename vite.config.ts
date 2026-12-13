@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import inertia from "@inertiajs/vite";
 import { wayfinder } from "@laravel/vite-plugin-wayfinder";
 import tailwindcss from "@tailwindcss/vite";
@@ -18,10 +20,28 @@ const parsePort = (value: string | undefined, fallback: number): number => {
 };
 
 export default defineConfig(({ mode }) => {
+  const isTest = mode === "test";
   const env = loadEnv(mode, process.cwd(), "");
   const vitePort = parsePort(env.VITE_PORT, 5173);
 
   return {
+    ...(isTest
+      ? {
+          resolve: {
+            alias: {
+              "@": path.resolve(import.meta.dirname, "resources/js"),
+            },
+          },
+        }
+      : {}),
+    test: {
+      environment: "node",
+      include: [
+        "resources/js/**/*.test.{cts,mts,ts,tsx}",
+        "scripts/**/*.test.{cts,mts,ts}",
+        "e2e/**/*.test.{cts,mts,ts}",
+      ],
+    },
     staged: {
       "*.php": [
         ["sh .vite-hooks/wayfinder", "docker compose exec -T app vendor/bin/pint --format=agent"],
@@ -42,20 +62,25 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       entries: ["resources/js/app.tsx", "resources/js/pages/**/*.tsx"],
     },
-    plugins: lazyPlugins(() => [
-      laravel({
-        input: ["resources/css/app.css", "resources/js/app.tsx"],
-        refresh: true,
-      }),
-      // 既定では app.tsx を SSR エントリとみなして dev サーバーが読み込もうとする。
-      inertia({ ssr: false }),
-      react({ compiler: true }),
-      tailwindcss(),
-      wayfinder({
-        formVariants: true,
-        command: wayfinderGenerateCommand,
-      }),
-    ]),
+    plugins: lazyPlugins(() =>
+      // テスト実行時は CI で laravel プラグインが dev サーバー起動を拒み、wayfinder が Artisan を呼ぶのを避ける。
+      isTest
+        ? [react({ compiler: true })]
+        : [
+            laravel({
+              input: ["resources/css/app.css", "resources/js/app.tsx"],
+              refresh: true,
+            }),
+            // 既定では app.tsx を SSR エントリとみなして dev サーバーが読み込もうとする。
+            inertia({ ssr: false }),
+            react({ compiler: true }),
+            tailwindcss(),
+            wayfinder({
+              formVariants: true,
+              command: wayfinderGenerateCommand,
+            }),
+          ],
+    ),
     lint: {
       categories: {
         correctness: "error",
@@ -83,18 +108,7 @@ export default defineConfig(({ mode }) => {
         "typescript/ban-ts-comment": "error",
         "typescript/no-empty-object-type": "error",
         "typescript/no-explicit-any": "error",
-        "typescript/no-floating-promises": [
-          "error",
-          {
-            allowForKnownSafeCalls: [
-              {
-                from: "package",
-                name: ["describe", "it", "test"],
-                package: "node:test",
-              },
-            ],
-          },
-        ],
+        "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": [
           "error",
           {

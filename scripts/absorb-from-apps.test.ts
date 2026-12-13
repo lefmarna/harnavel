@@ -3,16 +3,17 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { it } from "node:test";
+
+import { it, onTestFinished } from "vite-plus/test";
 
 const inventory = path.resolve(
   import.meta.dirname,
   "../.agents/skills/absorb-from-apps/scripts/inventory.mjs",
 );
 
-it("派生アプリ間でパスか内容が一致する新規ファイルを還元候補にする", function (t) {
+it("派生アプリ間でパスか内容が一致する新規ファイルを還元候補にする", function () {
   const template = mkdtempSync(path.join(tmpdir(), "harnavel-absorb-"));
-  t.after(() => rmSync(template, { recursive: true, force: true }));
+  onTestFinished(() => rmSync(template, { recursive: true, force: true }));
   const env = { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   const git = (cwd: string, ...args: string[]) =>
     execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], {

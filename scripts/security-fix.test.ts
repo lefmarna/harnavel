@@ -3,9 +3,9 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { runInNewContext } from "node:vm";
 
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "vite-plus/test";
 import { parse } from "yaml";
 
 // TADR-0001 の配備ゲート。security-fix は検証した修正を main へ直接反映し、本番配備を起動する。
@@ -327,7 +327,7 @@ const cleanGitEnv = {
 describe("修正の検証で許す脆弱性", function () {
   let repo: string;
 
-  before(function () {
+  beforeAll(function () {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), "security-audit-repo-"));
     const git = (...args: string[]) =>
       spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@invalid", ...args], {
@@ -340,7 +340,7 @@ describe("修正の検証で許す脆弱性", function () {
     git("commit", "-q", "-m", "base");
   });
 
-  after(function () {
+  afterAll(function () {
     fs.rmSync(repo, { recursive: true, force: true });
   });
 

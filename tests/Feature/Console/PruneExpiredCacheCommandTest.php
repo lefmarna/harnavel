@@ -29,7 +29,6 @@ function insertCacheRows(array $expirations): void
  */
 function storedCacheKeys(): array
 {
-    /** @var list<string> */
     return DB::table('cache')->orderBy('key')->pluck('key')->all();
 }
 

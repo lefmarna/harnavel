@@ -6,7 +6,6 @@ use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -79,23 +78,6 @@ function testingUniqueConstraintViolation(): UniqueConstraintViolationException
         [],
         new PDOException('Integrity constraint violation')
     );
-}
-
-function insertDatabaseSession(string $id, ?User $user): void
-{
-    DB::table('sessions')->insert([
-        'id' => $id,
-        'user_id' => $user?->getKey(),
-        'ip_address' => '127.0.0.1',
-        'user_agent' => 'Pest',
-        'payload' => '',
-        'last_activity' => time(),
-    ]);
-}
-
-function databaseSessionIds(): array
-{
-    return DB::table('sessions')->orderBy('id')->pluck('id')->all();
 }
 
 /**

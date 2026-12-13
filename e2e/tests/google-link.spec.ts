@@ -5,7 +5,8 @@ test("Google連携の確認メール送信後は案内画面を表示し、再�
   page,
   context,
 }) => {
-  await page.goto("/login");
+  // ログイン画面を描画するとパスキー自動入力の非同期通信がフラッシュ値を先に消費し得るため、セッションだけを作る。
+  await page.request.get("/login");
   flashSession(await context.cookies(), "google_link_email_sent", true);
 
   const response = await page.goto("/auth/google/link/confirm");

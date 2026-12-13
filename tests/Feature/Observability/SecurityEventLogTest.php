@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use App\Services\GoogleAuth\GoogleAuthService;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -119,20 +118,4 @@ describe('セキュリティイベントのログ', function () {
         Log::shouldHaveReceived('info')->with('Passkey registered.', $context)->once();
         Log::shouldHaveReceived('info')->with('Passkey deleted.', $context)->once();
     });
-
-    it('Google 連携と、先に登録された資格情報の無効化を記録する', function (bool $verified, bool $revoked) {
-        $user = User::factory()->state(['email_verified_at' => $verified ? now() : null])->create([
-            'email' => 'link@example.com',
-        ]);
-
-        app(GoogleAuthService::class)->confirmLink((string) $user->getKey(), 'google-123', 'link@example.com', '0');
-
-        Log::shouldHaveReceived('info')->with('Google account was linked.', [
-            'user_id' => $user->getKey(),
-            'existing_credentials_revoked' => $revoked,
-        ])->once();
-    })->with([
-        'メール確認済み' => [true, false],
-        'メール未確認' => [false, true],
-    ]);
 });

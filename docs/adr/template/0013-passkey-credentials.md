@@ -7,7 +7,3 @@ security page without confirmation, because that page issues its first credentia
 Passkey user handles derive from `PASSKEYS_USER_HANDLE_SECRET` rather than `APP_KEY` so rotating
 `APP_KEY` preserves handles for new registrations. Because Fortify silently falls back to
 `APP_KEY`, production refuses to boot without this secret.
-
-New handles use a 64-byte ASCII hex HMAC because iOS Safari can corrupt raw binary handles
-([issue #41](https://github.com/laravel/passkeys-server/issues/41)). Verification matches each
-credential's stored handle, so binary and hex credentials coexist.

@@ -75,10 +75,8 @@ class GoogleAuthController extends Controller
         }
 
         try {
-            /** @var GoogleProvider $driver */
-            $driver = Socialite::driver('google');
             /** @var User $googleUser */
-            $googleUser = $driver->user();
+            $googleUser = Socialite::driver('google')->user();
         } catch (Throwable $e) {
             Log::warning('Google OAuth callback failed.', ['exception_class' => $e::class]);
 
@@ -153,10 +151,7 @@ class GoogleAuthController extends Controller
         }
 
         try {
-            /** @var GoogleProvider $driver */
-            $driver = Socialite::driver('google');
-            /** @var User $googleUser */
-            $googleUser = $driver->user();
+            $googleUser = Socialite::driver('google')->user();
         } catch (Throwable $e) {
             Log::warning('Google reauthentication callback failed.', ['exception_class' => $e::class]);
 

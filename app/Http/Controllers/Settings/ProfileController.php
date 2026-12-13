@@ -93,8 +93,6 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
-     *
      * 本人確認は password.confirm に任せ、パスワードを重ねて求めない（TADR-0016）。
      */
     public function destroy(Request $request): RedirectResponse

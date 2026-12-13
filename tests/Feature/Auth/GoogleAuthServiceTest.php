@@ -286,16 +286,11 @@ describe('Google 認証サービス', function () {
             'google_id' => null,
         ]);
 
-        $saveCount = 0;
         $fakeRepo = new FakeUserRepository(
             findCandidates: fn (): Collection => collect(),
             findByGoogleId: fn (): null => null,
             findByEmail: fn (): User => $existing,
-            save: function () use (&$saveCount): void {
-                if ($saveCount++ === 0) {
-                    throw testingUniqueConstraintViolation();
-                }
-            },
+            save: fn () => throw testingUniqueConstraintViolation(),
         );
 
         app()->instance(UserRepositoryContract::class, $fakeRepo);
@@ -335,22 +330,7 @@ describe('Google 認証サービス', function () {
         expect($service->findOrCreate('google-A', 'b@example.com', 'User')->is($userA))->toBeTrue();
     });
 
-    it('confirmLink は署名メールの対象ユーザーへ google_id を連携しメール認証済みにする', function () {
-        $existing = User::factory()->unverified()->create([
-            'email' => 'confirm@example.com',
-            'google_id' => null,
-        ]);
-
-        $service = app(GoogleAuthService::class);
-
-        expect($service->confirmLink((string) $existing->getKey(), 'google-confirm', 'confirm@example.com', '0'))->toBeTrue();
-
-        expect($existing->fresh())
-            ->google_id->toBe('google-confirm')
-            ->email_verified_at->not->toBeNull();
-    });
-
-    it('confirmLink はメール未確認のアカウントへ連携するとき既存のパスワード・パスキー・セッションを無効にする', function () {
+    it('confirmLink はメール未確認のアカウントへ連携してメール認証済みにし、既存のパスワード・パスキー・セッションを無効にする', function () {
         Log::spy();
         $existing = User::factory()->unverified()->create([
             'email' => 'confirm@example.com',
@@ -367,7 +347,9 @@ describe('Google 認証サービス', function () {
 
         $existing->refresh();
 
-        expect($existing->password)->toBeNull()
+        expect($existing->google_id)->toBe('google-confirm')
+            ->and($existing->email_verified_at)->not->toBeNull()
+            ->and($existing->password)->toBeNull()
             ->and($existing->remember_token)->not->toBe('old-remember-token')
             ->and($existing->passkeys()->count())->toBe(0)
             ->and($existing->session_generation)->toBe(1);
@@ -378,6 +360,7 @@ describe('Google 認証サービス', function () {
     });
 
     it('confirmLink はメール確認済みのアカウントへ連携しても既存のパスワード・パスキー・セッションを維持する', function () {
+        Log::spy();
         $existing = User::factory()->create([
             'email' => 'confirm@example.com',
             'google_id' => null,
@@ -398,6 +381,10 @@ describe('Google 認証サービス', function () {
             ->and($existing->remember_token)->toBe('old-remember-token')
             ->and($existing->passkeys()->count())->toBe(1)
             ->and($existing->session_generation)->toBe(0);
+        Log::shouldHaveReceived('info')->with('Google account was linked.', [
+            'user_id' => $existing->getKey(),
+            'existing_credentials_revoked' => false,
+        ])->once();
     });
 
     it('confirmLink は payload email の casing が異なっても署名メールの対象ユーザーへ連携する', function () {

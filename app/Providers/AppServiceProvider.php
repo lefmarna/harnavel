@@ -96,9 +96,6 @@ class AppServiceProvider extends ServiceProvider
         Config::set('passkeys.user_handle_secret', config('app.key'));
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);

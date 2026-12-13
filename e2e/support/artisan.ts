@@ -29,10 +29,7 @@ const phpString = (value: string): string =>
 
 const lastLine = (output: string): string => output.trim().split("\n").at(-1)?.trim() ?? "";
 
-/**
- * payload の形式は config/session.php の serialization に従う。取り出せなければ
- * 黙ってセッションを壊さず落とす。
- */
+/** payload の形式は config/session.php の serialization に従う。 */
 export const expirePasswordConfirmation = (): void => {
   tinker(
     "foreach (DB::table('sessions')->whereNotNull('user_id')->get() as $row) {" +
@@ -88,15 +85,5 @@ export const requestEmailChangeLink = (email: string, newEmail: string): string 
 export const setUserGoogleId = (email: string, googleId: string): void => {
   tinker(
     `App\\Models\\User::query()->where('email', ${phpString(email)})->update(['google_id' => ${phpString(googleId)}]);`,
-  );
-};
-
-export const setPasskeyUserHandle = (email: string, handleBase64: string): void => {
-  tinker(
-    `$user = App\\Models\\User::query()->where('email', ${phpString(email)})->firstOrFail();` +
-      ` $passkey = $user->passkeys()->latest()->firstOrFail();` +
-      ` $credential = $passkey->credential;` +
-      ` $credential['userHandle'] = ${phpString(handleBase64)};` +
-      ` $passkey->update(['credential' => $credential]);`,
   );
 };

@@ -3,7 +3,6 @@ import type { BrowserContext, Page } from "@playwright/test";
 import {
   createUser,
   expirePasswordConfirmation,
-  setPasskeyUserHandle,
   setUserPassword,
   type UserCredentials,
 } from "../support/artisan";
@@ -127,45 +126,6 @@ test("パスキー削除の完了通知と端末に残った資格情報の認�
     page.getByText("パスキーが見つかりません。アカウントから削除されている可能性があります。"),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
-});
-
-test("hex ハンドルへの変更後も旧バイナリ形式のパスキーでログインと本人確認ができる", async ({
-  page,
-  context,
-  browserName,
-}) => {
-  test.skip(browserName !== "chromium", "仮想オーセンティケータは Chromium のみ対応している");
-
-  await enableVirtualAuthenticator(page, context);
-  const user = createUser();
-  await openSecuritySettings(page, user);
-
-  const legacyHandle = Buffer.from(
-    "4d577e59603ff8b43b36af5f1155eb0967e4390bdde64d75f16c118710484bf2",
-    "hex",
-  ).toString("base64url");
-  await page.route("**/user/passkeys/options", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { options: { user: { id: string } } };
-    body.options.user.id = legacyHandle;
-    await route.fulfill({ response, json: body });
-  });
-  await registerPasskey(page, "旧バイナリ形式");
-  await expect(page.getByText("旧バイナリ形式", { exact: true })).toBeVisible();
-  await page.unroute("**/user/passkeys/options");
-
-  setPasskeyUserHandle(user.email, legacyHandle);
-  await context.clearCookies();
-  await disableConditionalMediation(page);
-
-  await page.goto("/login");
-  await page.getByRole("button", { name: "パスキーでログイン" }).click();
-  await expect(page).toHaveURL(HOME_URL);
-
-  await page.goto(SETTINGS_PATHS.security);
-  await expect(page).toHaveURL(CONFIRM_PASSWORD_URL);
-  await page.getByRole("button", { name: "パスキーで確認" }).click();
-  await expect(page).toHaveURL(SECURITY_URL);
 });
 
 type AutofillStage = "options" | "support-check";

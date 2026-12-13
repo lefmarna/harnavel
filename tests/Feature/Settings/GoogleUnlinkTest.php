@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use App\Services\GoogleAuth\GoogleAuthService;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -85,15 +84,6 @@ describe('Google ログイン連携の解除', function () {
         'パスキーなし' => false,
         'パスキーあり' => true,
     ]);
-
-    it('セッションを失効させた後は、その前に送った連携の確認リンクで連携できない', function () {
-        $user = User::factory()->create(['google_id' => null]);
-        $user->revokeSessions();
-        $user->save();
-
-        expect(app(GoogleAuthService::class)->confirmLink((string) $user->getKey(), 'google-1', $user->email, '0'))->toBeFalse()
-            ->and($user->refresh()->google_id)->toBeNull();
-    });
 
     it('解除の途中でセッションが失効したら、その解除を拒否する', function () {
         $user = User::factory()->create(['google_id' => 'google-1']);

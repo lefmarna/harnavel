@@ -17,17 +17,13 @@ validation. Because Apache cannot strip the header before internal redirects re-
 `public/index.php` drops it from `$_SERVER`/`$_ENV` (under FastCGI `getenv()` remains reachable only
 to code that can already read `.env`).
 
-Web DNS records stay Proxied at all times, and Cloudflare uses Full (strict) mode with Always Use
-HTTPS enabled so the secret is sent only over HTTPS to a valid XServer free custom SSL certificate,
-while forwarded headers stay untrusted. Initial XServer free SSL issuance and post-expiry recovery
-use XServer's DNS validation for external nameservers (`他社ネームサーバーでのDNS認証`), while
-routine auto-renewal uses the ACME HTTP-01 path (with a dedicated `/.well-known/acme-challenge/*`
-Bypass (`Include Everyone`) application as the sole Access exception on Access-protected hosts so
-`/up` and other paths stay protected). Switching Proxy off for issuance or renewal, periodic proxy
-toggling, lowering Full (strict) to Full or Flexible, and custom cron or unofficial API renewal
-automation were rejected. Because XServer does not officially guarantee auto-renewal behind
-Cloudflare's proxy and a lapsed certificate breaks Full (strict), expiry monitoring and renewal
-verification in each environment remain routine operational responsibilities.
+Web DNS records stay Proxied at all times under Full (strict) and Always Use HTTPS so the secret is
+sent only over HTTPS to a valid XServer free custom SSL certificate, while forwarded headers stay
+untrusted. Routine auto-renewal works via ACME HTTP-01 with `/.well-known/acme-challenge/*` as the
+sole Access bypass so `/up` and other paths stay protected; because XServer does not officially
+guarantee auto-renewal behind a proxy, initial issuance and post-expiry recovery use DNS
+validation. Disabling Proxy, periodic proxy toggling, lowering Full (strict), and custom cron or
+unofficial API renewal automation were rejected.
 
 Shared hosting limits network-level origin isolation, and the origin does not verify Access JWTs
 because the zone secret already restricts origin access and JWT checks cannot cover static files

@@ -1,0 +1,6 @@
+interface:
+  display_name: 'Prune Noise'
+  short_description: 'Prune redundant comments, docs, ADRs, and tests'
+
+policy:
+  allow_implicit_invocation: false

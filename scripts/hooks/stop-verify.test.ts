@@ -3,13 +3,14 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, it, type TestContext } from "node:test";
+
+import { describe, it, onTestFinished } from "vite-plus/test";
 
 const hook = path.resolve(import.meta.dirname, "stop-verify.mjs");
 
-function workspace(t: TestContext) {
+function workspace() {
   const root = mkdtempSync(path.join(tmpdir(), "harnavel-stop-verify-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const repo = path.join(root, "repo");
   const env = {
     PATH: [root, "/usr/bin", "/bin"].join(path.delimiter),
@@ -62,8 +63,8 @@ function workspace(t: TestContext) {
 }
 
 describe("停止前の検証", function () {
-  it("影響するテストが失敗したら、失敗の内容を添えて差し戻す", function (t) {
-    const { container, stop } = workspace(t);
+  it("影響するテストが失敗したら、失敗の内容を添えて差し戻す", function () {
+    const { container, stop } = workspace();
     container(1);
 
     const result = stop();
@@ -72,15 +73,15 @@ describe("停止前の検証", function () {
     assert.match(result.reason ?? "", /pest output/);
   });
 
-  it("ほかの Pest が実行中でテストを走らせられないときは差し戻さない", function (t) {
-    const { container, stop } = workspace(t);
+  it("ほかの Pest が実行中でテストを走らせられないときは差し戻さない", function () {
+    const { container, stop } = workspace();
     container(75);
 
     assert.deepEqual(stop(), {});
   });
 
-  it("直らない失敗は3回差し戻し、その後は失敗したままであることを利用者に知らせて停止を許す", function (t) {
-    const { container, stop } = workspace(t);
+  it("直らない失敗は3回差し戻し、その後は失敗したままであることを利用者に知らせて停止を許す", function () {
+    const { container, stop } = workspace();
     container(1);
 
     const decisions = [1, 2, 3].map(
@@ -94,8 +95,8 @@ describe("停止前の検証", function () {
     assert.equal(stop().decision, "block");
   });
 
-  it("Antigravity にも同じ回数だけ差し戻す", function (t) {
-    const { container, stop } = workspace(t);
+  it("Antigravity にも同じ回数だけ差し戻す", function () {
+    const { container, stop } = workspace();
     container(1);
 
     const results = [1, 2, 3, 4].map(() => stop({ conversationId: "one" }, "--format=antigravity"));
@@ -106,8 +107,8 @@ describe("停止前の検証", function () {
     );
   });
 
-  it("直ったら数え直し、ほかのセッションの回数とも混ぜない", function (t) {
-    const { container, stop } = workspace(t);
+  it("直ったら数え直し、ほかのセッションの回数とも混ぜない", function () {
+    const { container, stop } = workspace();
     container(1);
     stop();
     stop();
@@ -122,8 +123,8 @@ describe("停止前の検証", function () {
     assert.equal(stop({ session_id: "two" }).decision, "block");
   });
 
-  it("変更がなくなったら数え直す", function (t) {
-    const { change, container, revert, stop } = workspace(t);
+  it("変更がなくなったら数え直す", function () {
+    const { change, container, revert, stop } = workspace();
     container(1);
     stop();
     stop();
@@ -135,8 +136,8 @@ describe("停止前の検証", function () {
     assert.equal(stop().decision, "block");
   });
 
-  it("コンテナが動いていないことは1回だけ伝える", function (t) {
-    const { stoppedContainer, stop } = workspace(t);
+  it("コンテナが動いていないことは1回だけ伝える", function () {
+    const { stoppedContainer, stop } = workspace();
     stoppedContainer();
 
     assert.equal(stop().decision, "block");

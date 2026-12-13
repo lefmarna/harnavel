@@ -7,8 +7,8 @@ migrations, concurrency, side effects, delivery, and gate changes.
 
 - Before adding a test, name the concrete defect it would catch beyond existing checks; omit
   duplicates, implementation restatements, and one-off verification.
-- Pest Feature specs own server and Inertia contracts; Playwright owns browser smoke and critical
-  flows. New user-visible Inertia pages need both; other endpoints need relevant coverage.
+- Pest Feature specs own server and Inertia contracts for pages and other endpoints; Playwright owns
+  browser smoke and critical flows.
 - Test titles are Japanese.
 - A test that boots the app in a subprocess asserts its exit code, or its HTTP status when a kernel
   handles the request: a boot failure becomes a 500 the other assertions still accept.

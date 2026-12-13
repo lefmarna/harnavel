@@ -47,21 +47,48 @@ export type UserCredentials = {
 };
 
 /** 共有のシードユーザーを汚さない。 */
-export const createUser = (): UserCredentials => {
+export const createUser = (options: { verified?: boolean } = {}): UserCredentials => {
   const credentials = {
     email: `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
     password: "Test1234",
   };
+  const verifiedAt = (options.verified ?? true) ? "now()" : "null";
 
   tinker(
     "App\\Models\\User::query()->forceCreate([" +
       "'name' => 'E2E User'," +
       ` 'email' => ${phpString(credentials.email)},` +
       ` 'password' => ${phpString(credentials.password)},` +
-      " 'email_verified_at' => now()]);",
+      ` 'email_verified_at' => ${verifiedAt}]);`,
   );
 
   return credentials;
+};
+
+/** 次の 1 リクエストだけ有効なフラッシュ値を、対象ブラウザのセッションへ書き込む。 */
+export const flashSession = (
+  cookies: ReadonlyArray<{ name: string; value: string }>,
+  key: string,
+  value: unknown,
+): void => {
+  const cookieMap = Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
+
+  tinker(
+    `$name = (string) config('session.cookie');` +
+      `$cookies = json_decode(${phpString(JSON.stringify(cookieMap))}, true);` +
+      `$raw = $cookies[$name] ?? null;` +
+      `if (! is_string($raw)) { throw new RuntimeException("Session cookie [{$name}] not found."); }` +
+      `$decrypted = Illuminate\\Support\\Facades\\Crypt::decryptString(urldecode($raw));` +
+      `$id = Illuminate\\Cookie\\CookieValuePrefix::validate($name, $decrypted, Illuminate\\Support\\Facades\\Crypt::getAllKeys());` +
+      `if (! is_string($id)) { throw new RuntimeException('Invalid session cookie.'); }` +
+      `$row = DB::table('sessions')->where('id', $id)->first();` +
+      `if ($row === null) { throw new RuntimeException('Session row not found.'); }` +
+      `$data = json_decode(base64_decode($row->payload), true);` +
+      `if (! is_array($data)) { throw new RuntimeException('Unexpected session payload format.'); }` +
+      `$data[${phpString(key)}] = json_decode(${phpString(JSON.stringify(value))}, true);` +
+      `$data['_flash']['old'] = array_values(array_unique([...($data['_flash']['old'] ?? []), ${phpString(key)}]));` +
+      `DB::table('sessions')->where('id', $id)->update(['payload' => base64_encode(json_encode($data))]);`,
+  );
 };
 
 export const setUserPassword = (email: string, password: string | null): void => {

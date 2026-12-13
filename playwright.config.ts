@@ -29,11 +29,13 @@ export default defineConfig({
         ["github"],
         ["html", { open: "never", outputFolder: "playwright-report" }],
         ["json", { outputFile: "playwright-report/results.json" }],
+        ["./e2e/page-coverage-reporter.ts"],
       ]
     : [
         ["list"],
         ["html", { open: "never", outputFolder: "playwright-report" }],
         ["json", { outputFile: "playwright-report/results.json" }],
+        ["./e2e/page-coverage-reporter.ts"],
       ],
   use: {
     baseURL: E2E_APP_URL,

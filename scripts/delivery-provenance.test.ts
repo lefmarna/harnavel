@@ -3,9 +3,9 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, it } from "node:test";
 import { runInNewContext } from "node:vm";
 
+import { afterEach, beforeEach, describe, it } from "vite-plus/test";
 import { parse } from "yaml";
 
 // TADR-0001 の配備ゲート。delivery.yml の判定スクリプトをそのまま実行する。

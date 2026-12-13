@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 
 import {
   InvalidDomainError,
@@ -8,6 +7,7 @@ import {
   PasskeyExistsError,
   UserCancelledError,
 } from "@laravel/passkeys";
+import { describe, it } from "vite-plus/test";
 
 import { passkeyErrorMessage } from "./passkey-error";
 

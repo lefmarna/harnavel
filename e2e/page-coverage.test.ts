@@ -6,9 +6,9 @@ import path from "node:path";
 import { describe, it, onTestFinished } from "vite-plus/test";
 
 import {
+  coverageSkipReason,
   findUncoveredPages,
-  hasFocusedOnly,
-  isFullSpecRun,
+  hasTestFilterArg,
   listInertiaPages,
 } from "./page-coverage";
 
@@ -37,150 +37,60 @@ describe("画面網羅の判定", () => {
   });
 });
 
-describe("全件実行かどうかの判定", () => {
-  const projectNames = new Set(["chromium", "firefox", "webkit"]);
+describe("画面網羅検査の省略判定", () => {
+  const allSpecFiles = [
+    "/repo/e2e/tests/a.spec.ts",
+    "/repo/e2e/tests/b.spec.ts",
+    "/repo/e2e/tests/c.spec.ts",
+    "/repo/e2e/tests/d.spec.ts",
+    "/repo/e2e/tests/e.spec.ts",
+  ];
+  const base = {
+    hasShard: false,
+    hasTestFilter: false,
+    allSpecFiles,
+    executedSpecFiles: new Set(allSpecFiles),
+    scheduledTests: 10,
+    completedTests: 10,
+  };
 
-  it("絞り込みオプションも位置引数もなければ全件実行とみなす", () => {
+  it("全 spec のテストがすべて完了し、shard と絞り込みの指定もなければ検査を行う", () => {
+    assert.equal(coverageSkipReason(base), null);
+  });
+
+  it("shard や grep・test-list が指定されているときは理由を返して省略する", () => {
+    assert.match(coverageSkipReason({ ...base, hasShard: true }) ?? "", /shard/);
+    assert.match(coverageSkipReason({ ...base, hasTestFilter: true }) ?? "", /grep \/ test-list/);
+
+    assert.equal(hasTestFilterArg(["node", "playwright", "test", "--project=chromium"]), false);
     for (const argv of [
-      ["node", "playwright", "test", "--project=chromium"],
-      ["node", "playwright", "test", "--project", "chromium"],
-      ["node", "playwright", "test", "--project", "chromium", "firefox", "--headed"],
-      ["node", "playwright", "test", "-j", "1", "--reporter", "list"],
-      ["node", "playwright", "test", "--shuffle", "42", "-u", "changed"],
+      ["node", "playwright", "test", "-g", "ログイン"],
+      ["node", "playwright", "test", "-G", "パスワードリセット"],
+      ["node", "playwright", "test", "--grep=ログイン"],
+      ["node", "playwright", "test", "--grep-invert=パスワードリセット"],
+      ["node", "playwright", "test", "--test-list", "tests.txt"],
+      ["node", "playwright", "test", "--test-list-invert=tests.txt"],
     ]) {
-      assert.equal(
-        isFullSpecRun({
-          hasShard: false,
-          hasGrep: false,
-          argv,
-          projectNames,
-        }),
-        true,
-        `expected full run for: ${argv.join(" ")}`,
-      );
+      assert.equal(hasTestFilterArg(argv), true, `expected filter for: ${argv.join(" ")}`);
     }
   });
 
-  it("一部の spec を位置引数で指定したときは全件実行とみなさない", () => {
-    for (const argv of [
-      ["node", "playwright", "test", "e2e/tests/smoke.spec.ts"],
-      ["node", "playwright", "test", "--project=chromium", "e2e/tests/smoke.spec.ts:4"],
-      ["node", "playwright", "test", "--project", "chromium", "e2e/tests/smoke.spec.ts"],
-      ["node", "playwright", "test", "--project=chromium", "--", "e2e/tests/smoke.spec.ts"],
-    ]) {
-      assert.equal(
-        isFullSpecRun({
-          hasShard: false,
-          hasGrep: false,
-          argv,
-          projectNames,
-        }),
-        false,
-        `expected partial run for: ${argv.join(" ")}`,
-      );
-    }
+  it("一部の spec しか対象になっていないときは理由を返して省略する", () => {
+    const oneMissing = coverageSkipReason({
+      ...base,
+      executedSpecFiles: new Set(allSpecFiles.slice(0, 4)),
+    });
+    assert.match(oneMissing ?? "", /e\.spec\.ts/);
+
+    const manyMissing = coverageSkipReason({
+      ...base,
+      executedSpecFiles: new Set([allSpecFiles[0]!]),
+    });
+    assert.match(manyMissing ?? "", /全 5 件中 1 件/);
   });
 
-  it("一覧取得や grep・test-list・shard などの絞り込みがあるときは全件実行とみなさない", () => {
-    for (const options of [
-      {
-        hasShard: true,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--shard=1/2"],
-      },
-      {
-        hasShard: false,
-        hasGrep: true,
-        argv: ["node", "playwright", "test"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--list"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "-g", "ログイン"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "-G", "パスワードリセット"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--grep-invert=パスワードリセット"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--test-list", "tests.txt"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--test-list-invert=tests.txt"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--last-failed"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--only-changed"],
-      },
-      {
-        hasShard: false,
-        hasGrep: false,
-        argv: ["node", "playwright", "test", "--ui"],
-      },
-    ]) {
-      assert.equal(
-        isFullSpecRun({
-          ...options,
-          projectNames,
-        }),
-        false,
-        `expected non-full run for: ${options.argv.join(" ")}`,
-      );
-    }
-  });
-
-  it("test.only や test.describe.only を含む実行は全件実行とみなさない", () => {
-    assert.equal(
-      hasFocusedOnly({
-        suites: [{ suites: [], tests: [{}] }],
-        tests: [],
-      }),
-      false,
-    );
-    assert.equal(
-      hasFocusedOnly({
-        suites: [{ suites: [], tests: [{ _only: true }] }],
-        tests: [],
-      }),
-      true,
-    );
-    assert.equal(
-      hasFocusedOnly({
-        suites: [{ _only: true, suites: [], tests: [{}] }],
-        tests: [],
-      }),
-      true,
-    );
-    assert.equal(
-      isFullSpecRun({
-        hasShard: false,
-        hasGrep: false,
-        hasOnly: true,
-        argv: ["node", "playwright", "test", "--project=chromium"],
-        projectNames,
-      }),
-      false,
-    );
+  it("--list などでテストが最後まで実行されていないときは理由を返して省略する", () => {
+    assert.match(coverageSkipReason({ ...base, completedTests: 0 }) ?? "", /実行完了していない/);
+    assert.match(coverageSkipReason({ ...base, completedTests: 9 }) ?? "", /実行完了していない/);
   });
 });

@@ -2,7 +2,7 @@ import { createUser } from "../support/artisan";
 import { PROTECTED_PATH } from "../support/auth";
 import { expect, test } from "../support/fixtures";
 
-test("メール未認証のユーザーは認証案内画面へ誘導され、再送とログアウトができる", async ({
+test("メール未認証のユーザーは認証案内画面で認証メールを再送し、ログアウトできる", async ({
   page,
 }) => {
   const user = createUser({ verified: false });

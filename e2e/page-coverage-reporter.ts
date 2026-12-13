@@ -10,22 +10,29 @@ import type {
 } from "@playwright/test/reporter";
 
 import {
+  coverageSkipReason,
   findUncoveredPages,
-  hasFocusedOnly,
+  hasTestFilterArg,
   INERTIA_PAGE_ANNOTATION,
-  isFullSpecRun,
   listInertiaPages,
+  listSpecFiles,
 } from "./page-coverage";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const PAGES_DIR = path.join(REPO_ROOT, "resources/js/pages");
+const TEST_DIR = path.join(REPO_ROOT, "e2e/tests");
 
 class PageCoverageReporter implements Reporter {
-  private shouldCheck = false;
+  private hasShard = false;
+  private hasTestFilter = false;
+  private executedSpecFiles = new Set<string>();
+  private scheduledTestIds = new Set<string>();
+  private readonly completedTestIds = new Set<string>();
   private readonly visitedPages = new Set<string>();
 
   onBegin(config: FullConfig, suite: Suite): void {
-    const hasGrep = config.projects.some((project) => {
+    this.hasShard = config.shard !== null;
+    const hasConfigGrep = config.projects.some((project) => {
       const greps = Array.isArray(project.grep) ? project.grep : [project.grep];
       const hasCustomGrep = greps.some(
         (pattern) => pattern.source !== ".*" || pattern.flags !== "",
@@ -33,18 +40,16 @@ class PageCoverageReporter implements Reporter {
 
       return hasCustomGrep || project.grepInvert !== null;
     });
-    const projectNames = new Set(config.projects.map((project) => project.name));
+    this.hasTestFilter = hasConfigGrep || hasTestFilterArg(process.argv);
 
-    this.shouldCheck = isFullSpecRun({
-      hasShard: config.shard !== null,
-      hasGrep,
-      hasOnly: hasFocusedOnly(suite),
-      argv: process.argv,
-      projectNames,
-    });
+    const tests = suite.allTests();
+    this.executedSpecFiles = new Set(tests.map((testCase) => path.resolve(testCase.location.file)));
+    this.scheduledTestIds = new Set(tests.map((testCase) => testCase.id));
   }
 
-  onTestEnd(_test: TestCase, result: TestResult): void {
+  onTestEnd(test: TestCase, result: TestResult): void {
+    this.completedTestIds.add(test.id);
+
     for (const annotation of result.annotations) {
       if (annotation.type === INERTIA_PAGE_ANNOTATION && annotation.description) {
         this.visitedPages.add(annotation.description);
@@ -53,7 +58,29 @@ class PageCoverageReporter implements Reporter {
   }
 
   onEnd(result: FullResult): Promise<{ status: "failed" } | undefined> {
-    if (!this.shouldCheck || result.status !== "passed") {
+    if (result.status !== "passed") {
+      return Promise.resolve(undefined);
+    }
+
+    let completedTests = 0;
+    for (const id of this.scheduledTestIds) {
+      if (this.completedTestIds.has(id)) {
+        completedTests += 1;
+      }
+    }
+
+    const skipReason = coverageSkipReason({
+      hasShard: this.hasShard,
+      hasTestFilter: this.hasTestFilter,
+      allSpecFiles: listSpecFiles(TEST_DIR),
+      executedSpecFiles: this.executedSpecFiles,
+      scheduledTests: this.scheduledTestIds.size,
+      completedTests,
+    });
+
+    if (skipReason !== null) {
+      process.stderr.write(`\n${skipReason}\n`);
+
       return Promise.resolve(undefined);
     }
 

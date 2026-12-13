@@ -8,6 +8,8 @@ export const EXCLUDED_PAGES: Readonly<Record<string, string>> = {
   "errors/server-error": "500 応答はデバッグ無効かつ未捕捉例外が要るため、Feature テストで検証する",
 };
 
+const SPEC_FILE_PATTERN = /\.spec\.[cm]?[jt]sx?$/;
+
 function walkFiles(
   dir: string,
   predicate: (entryName: string) => boolean,
@@ -43,6 +45,12 @@ export function listInertiaPages(pagesDir: string): string[] {
     .toSorted();
 }
 
+export function listSpecFiles(testDir: string): string[] {
+  return walkFiles(testDir, (name) => SPEC_FILE_PATTERN.test(name))
+    .map((filePath) => path.resolve(filePath))
+    .toSorted();
+}
+
 export function findUncoveredPages(
   allPages: readonly string[],
   visitedPages: ReadonlySet<string>,
@@ -53,140 +61,61 @@ export function findUncoveredPages(
     .toSorted();
 }
 
-const NON_FULL_RUN_PREFIXES = [
+const TEST_FILTER_PREFIXES = [
   "-g",
   "-G",
   "--grep",
   "--grep-invert",
-  "--only-changed",
-  "--shard",
   "--test-list",
   "--test-list-invert",
 ];
-const NON_FULL_RUN_EXACT = new Set(["--last-failed", "--list", "--ui", ...NON_FULL_RUN_PREFIXES]);
+const TEST_FILTER_EXACT = new Set(TEST_FILTER_PREFIXES);
 
-// playwright test で別トークンとして値を取るオプション。位置引数（[test-filter...]）と区別する。
-const OPTIONS_WITH_REQUIRED_VALUE = new Set([
-  "--add-reporter",
-  "--browser",
-  "-c",
-  "--config",
-  "--global-timeout",
-  "--last-failed-file",
-  "--max-failures",
-  "--output",
-  "--repeat-each",
-  "--reporter",
-  "--retries",
-  "--run-agents",
-  "--timeout",
-  "--trace",
-  "--tsconfig",
-  "--ui-host",
-  "--ui-port",
-  "--update-source-method",
-  "-j",
-  "--workers",
-]);
-
-const OPTIONAL_VALUE_CHOICES: Readonly<Record<string, ReadonlySet<string>>> = {
-  "--debug": new Set(["inspector", "cli"]),
-  "-u": new Set(["all", "changed", "missing", "none", "default"]),
-  "--update-snapshots": new Set(["all", "changed", "missing", "none", "default"]),
-};
-
-function testSubcommandArgs(argv: readonly string[]): readonly string[] {
-  const cliArgs = argv.slice(2);
-  const testIndex = cliArgs.indexOf("test");
-
-  return testIndex === -1 ? cliArgs : cliArgs.slice(testIndex + 1);
+export function hasTestFilterArg(argv: readonly string[]): boolean {
+  return argv.some(
+    (arg) =>
+      TEST_FILTER_EXACT.has(arg) ||
+      TEST_FILTER_PREFIXES.some((prefix) => arg.startsWith(`${prefix}=`)),
+  );
 }
 
-function hasPartialRunCliArg(
-  argv: readonly string[],
-  projectNames: ReadonlySet<string> = new Set(),
-): boolean {
-  const args = testSubcommandArgs(argv);
-
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index]!;
-
-    if (arg === "--") {
-      return index + 1 < args.length;
-    }
-
-    if (
-      NON_FULL_RUN_EXACT.has(arg) ||
-      NON_FULL_RUN_PREFIXES.some((prefix) => arg.startsWith(`${prefix}=`))
-    ) {
-      return true;
-    }
-
-    if (arg === "--project") {
-      if (index + 1 < args.length && !args[index + 1]!.startsWith("-")) {
-        index += 1;
-        while (index + 1 < args.length && projectNames.has(args[index + 1]!)) {
-          index += 1;
-        }
-      }
-      continue;
-    }
-
-    if (OPTIONS_WITH_REQUIRED_VALUE.has(arg)) {
-      index += 1;
-      continue;
-    }
-
-    const choices = OPTIONAL_VALUE_CHOICES[arg];
-    if (choices && index + 1 < args.length && choices.has(args[index + 1]!)) {
-      index += 1;
-      continue;
-    }
-
-    if (arg === "--shuffle" && index + 1 < args.length && /^\d+$/.test(args[index + 1]!)) {
-      index += 1;
-      continue;
-    }
-
-    if (!arg.startsWith("-")) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-export type InspectableSuite = {
-  _only?: boolean;
-  suites: readonly InspectableSuite[];
-  tests: readonly object[];
-};
-
-const isOnlyMarked = (item: object): boolean =>
-  "_only" in item && (item as { _only?: unknown })._only === true;
-
-export function hasFocusedOnly(suite: InspectableSuite): boolean {
-  if (isOnlyMarked(suite)) {
-    return true;
-  }
-
-  if (suite.tests.some(isOnlyMarked)) {
-    return true;
-  }
-
-  return suite.suites.some((child) => hasFocusedOnly(child));
-}
-
-export function isFullSpecRun(options: {
+export function coverageSkipReason(options: {
   hasShard: boolean;
-  hasGrep: boolean;
-  hasOnly?: boolean;
-  argv: readonly string[];
-  projectNames?: ReadonlySet<string>;
-}): boolean {
-  if (options.hasShard || options.hasGrep || options.hasOnly === true) {
-    return false;
+  hasTestFilter: boolean;
+  allSpecFiles: readonly string[];
+  executedSpecFiles: ReadonlySet<string>;
+  scheduledTests: number;
+  completedTests: number;
+}): string | null {
+  if (options.hasShard) {
+    return "画面網羅の検査を省略しました（shard による分割実行のため）";
   }
 
-  return !hasPartialRunCliArg(options.argv, options.projectNames);
+  if (options.hasTestFilter) {
+    return "画面網羅の検査を省略しました（grep / test-list による絞り込み実行のため）";
+  }
+
+  if (options.allSpecFiles.length === 0) {
+    return "画面網羅の検査を省略しました（e2e/tests に spec ファイルがないため）";
+  }
+
+  const missingSpecs = options.allSpecFiles.filter((file) => !options.executedSpecFiles.has(file));
+
+  if (missingSpecs.length > 0) {
+    if (missingSpecs.length <= 3) {
+      const names = missingSpecs.map((file) => path.basename(file)).join(", ");
+
+      return `画面網羅の検査を省略しました（未実行の spec: ${names}）`;
+    }
+
+    const executedCount = options.allSpecFiles.length - missingSpecs.length;
+
+    return `画面網羅の検査を省略しました（全 ${options.allSpecFiles.length} 件中 ${executedCount} 件の spec のみ対象のため）`;
+  }
+
+  if (options.scheduledTests === 0 || options.completedTests < options.scheduledTests) {
+    return "画面網羅の検査を省略しました（すべてのテストが実行完了していないため）";
+  }
+
+  return null;
 }

@@ -9,8 +9,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * database ストアの期限切れの行を消す。database ストアは期限切れの行を同じキーで読み直すまで
- * 消さないので、RateLimiter のキーのように二度と読まれない行が増え続けるため。
+ * database ストアは期限切れの行を同じキーで読み直すまで消さないため、
+ * RateLimiter のキーのように二度と読まれない行が増え続けるのを防ぐ。
  */
 class PruneExpiredCacheCommand extends Command
 {

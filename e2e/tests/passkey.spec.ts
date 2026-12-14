@@ -321,14 +321,19 @@ test("自動入力の対応判定中にボタンを押しても、パスキー�
   await expect(page).toHaveURL(HOME_URL);
 });
 
-test("自動入力を待っている間に画面を離れたら、パスキー認証を始めない", async ({
-  page,
-  context,
-  browserName,
-}) => {
-  test.skip(browserName !== "chromium", "仮想オーセンティケータは Chromium のみ対応している");
-
-  await prepareAutofillRace(page, context, "options");
+test("自動入力を待っている間に画面を離れたら、パスキー認証を始めない", async ({ page }) => {
+  await page.addInitScript(() => {
+    PublicKeyCredential.isConditionalMediationAvailable = async () => true;
+    navigator.credentials.get = (options) =>
+      new Promise((_, reject) => {
+        const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+        if (options?.signal?.aborted) {
+          abort();
+          return;
+        }
+        options?.signal?.addEventListener("abort", abort);
+      });
+  });
 
   let release = () => {};
   const options = await holdAutofillOptions(

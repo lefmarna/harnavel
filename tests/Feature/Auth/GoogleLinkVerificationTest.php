@@ -156,7 +156,7 @@ describe('Google 連携リンク検証', function () {
     });
 });
 
-function googleLinkVerifyUrl(string $userId, array $payload, ?DateTimeInterface $expiresAt = null): string
+function googleLinkVerifyUrl(string $userId, array $payload): string
 {
-    return SignedPayloadLink::make('auth.google.link.verify', $expiresAt ?? now()->addHour(), $userId, $payload);
+    return SignedPayloadLink::make('auth.google.link.verify', now()->addHour(), $userId, $payload);
 }

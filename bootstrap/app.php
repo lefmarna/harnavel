@@ -17,7 +17,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,11 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // メンテナンスの 503 や POST サイズ超過など、先に返る応答にもヘッダーを付けるため最外側に置く（TADR-0012）。
         $middleware->prepend(AddSecurityHeaders::class);
 
-        // 偽の Host から再設定リンクなどの URL を作らせない。at を渡さないと Laravel は subdomains を無視する。
-        $middleware->trustHosts(
-            at: fn (): array => ['^'.preg_quote((string) parse_url(Config::string('app.url'), PHP_URL_HOST)).'$'],
-            subdomains: false,
-        );
+        // 偽の Host から再設定リンクなどの URL を作らせない。
+        $middleware->trustHosts(subdomains: false);
 
         $middleware->alias(['password.confirm' => RequirePasswordWhenSet::class]);
 

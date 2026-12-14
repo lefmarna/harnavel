@@ -29,8 +29,8 @@ every push to `develop`, and never enable automatic head-branch deletion, which 
 
 ## Dependency updates
 
-Mend Renovate Community Cloud opens routine update pull requests. Updates that would rewrite a
-declaration wait on the Dependency Dashboard, because shared constraints belong to
+Mend Renovate Community Cloud opens routine update pull requests. Composer and npm updates that
+would rewrite a declaration wait on the Dependency Dashboard, because shared constraints belong to
 `update-laravel-packages`. GitHub Free cannot auto-merge in private repositories, so Renovate
 merges a pull request itself once every reported check passes; a check that never starts, such as a
 missing CircleCI E2E run, does not hold the merge, and `delivery` still requires the E2E proof or

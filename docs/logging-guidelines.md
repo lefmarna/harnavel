@@ -20,10 +20,10 @@ Never log passwords, tokens, secrets, email addresses, phone numbers, names, req
 bindings.
 
 A caught exception is logged as `['exception_class' => $e::class]`, never as the object or its
-message: `QueryException` puts its bindings in the message, and a mail transport failure quotes the
-SMTP response, which names the recipient. A caught mail failure is therefore passed to
-`ProductionExceptionNotifier` directly rather than to `report()`, which would write that response to
-the log.
+message: database errors can quote offending values (such as a duplicate email in a unique
+violation), and a mail transport failure quotes the SMTP response, which names the recipient. A
+caught mail failure is therefore passed to `ProductionExceptionNotifier` directly rather than to
+`report()`, which would write that response to the log.
 
 Unhandled exceptions keep their message, which diagnosis needs. Database connections mask bindings
 and stack traces drop arguments, but what the database or SMTP server writes into its own error
@@ -31,6 +31,7 @@ stays, such as the duplicate value of a unique violation. Those lines stay in th
 
 ## Discord notifications
 
-`ProductionExceptionNotifier` reports unhandled 500s and rate-limit rejections, deduplicated per
-route. It builds its payload from the request, not from the log, sharing only `request_id` with it,
-and names the exception class but never its message, since Discord is a third party.
+`ProductionExceptionNotifier` reports 500s (including caught failures passed directly) and
+rate-limit rejections. It builds its payload from the request rather than the log, sharing only
+`request_id` with it, and names the exception class but never its message, since Discord is a third
+party.

@@ -5,6 +5,7 @@
     "module": "Preserve",
     "moduleDetection": "force",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,

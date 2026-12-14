@@ -1,7 +1,7 @@
 // スキルのあり・なしで同じ課題をエージェントに解かせ、合否と費用を比べる。
 // なしでも結果が変わらないスキルは外し、どちらも失敗する課題には、文章を足さずに検査を足す。
 //
-//   node --import tsx scripts/eval-skill.ts <スキル> <課題> [回数]
+//   node scripts/eval-skill.ts <スキル> <課題> [回数]
 //
 // 設定・DB・キャッシュを持ち越さないよう、試行ごとに、開始時の HEAD から Worktree を作って消す。
 // 途中で止めたら、表示された Worktree で mise run worktree:remove を実行し、git worktree remove --force で消す。

@@ -2,17 +2,19 @@
 
 **日本語** | [English](README.en.md)
 
-Harnavel（ハーナベル）は、Orca の worktree で AI エージェントと開発するための Laravel 13 + Inertia React テンプレートです。
+**AI エージェントと開発し、安全に、低コストで複数アプリを運用する。**
+
+Harnavel（ハーナベル）は、AI エージェント向けのハーネス、決定論的な品質検証、多層セキュリティ、Cloudflare + XServer の運用基盤を統合した Laravel 13 + Inertia React の共通開発基盤です。
 作者個人の開発基盤として随時更新しており、互換性や安定性は保証しません。
 
-**[利用ガイド（Wiki）](https://github.com/lefmarna/harnavel/wiki)** に、手元で動かす手順から派生アプリの作成、Cloudflare + XServer の設定と配備・運用手順までをまとめています。
+**[利用ガイド（Wiki）](https://github.com/lefmarna/harnavel/wiki)** に、設計思想からローカル起動・派生アプリの作成、AI エージェントとの開発、Cloudflare + XServer の設定と配備・運用手順までをまとめています。
 
 ## 特徴
 
-- **Orca で作業ごとに環境を分離**: MariaDB と Mailpit はアプリ内で共有し、DB とコンテナ（Nginx / PHP）は worktree ごとに分離します（[docs/worktree-development.md](docs/worktree-development.md)）。
-- **Cloudflare + XServer 共有ホスティング前提**: XServer の前段に Cloudflare（Free / Zero Trust Free）を標準配置し、常駐プロセスや SSR を使わずにサーバー上で直接リリースを置き換えます（[docs/infrastructure.md](docs/infrastructure.md)、[TADR-0006](docs/adr/template/0006-in-place-deployment.md)、[TADR-0019](docs/adr/template/0019-cloudflare-in-front-of-xserver.md)）。
-- **テストを仕様として扱う**: 振る舞いの変更は失敗するテストから始め、ミューテーションテストで検証します（[docs/testing-as-spec.md](docs/testing-as-spec.md)）。
-- **AI エージェント用のハーネス**: `AGENTS.md`、スキル、ADR を同梱し、派生アプリと汎用改善を双方向に共有します（[TADR-0003](docs/adr/template/0003-template-ownership.md)）。
+- **ハーネスエンジニアリングと決定論的な品質検証**: `AGENTS.md`・共有スキル・Laravel Boost MCP・応答終了フック・worktree ごとの環境分離（[docs/worktree-development.md](docs/worktree-development.md)）に加え、PHPStan `level: max` ＋独自ルール、アーキテクチャ・契約テスト、失敗するテスト起点のミューテーションテスト（[docs/testing-as-spec.md](docs/testing-as-spec.md)）、E2E の画面網羅・CSP 違反検査で AI の出力品質を機械的に支えます。
+- **共有ホスティングでの多層セキュリティ**: Cloudflare（Free / Zero Trust Free）の WAF・DDoS 保護・Access と Apache 層のオリジン保護（[TADR-0019](docs/adr/template/0019-cloudflare-in-front-of-xserver.md)）、パスキー・セッション失効・ブラウザ履歴暗号化・CSP・レート制限・日次脆弱性修復（[TADR-0012](docs/adr/template/0012-security-header-baseline.md)、[TADR-0016](docs/adr/template/0016-account-takeover-defenses.md)、[TADR-0018](docs/adr/template/0018-audit-driven-security-fixes.md)）を統合しています。
+- **複数アプリ運用を見据えたコストパフォーマンス**: 常駐プロセスや SSR を使わない XServer 共有ホスティング＋Cloudflare 無料プラン前提の構成により、複数アプリを DB 分離して低固定費で運用できます（[docs/infrastructure.md](docs/infrastructure.md)、[TADR-0006](docs/adr/template/0006-in-place-deployment.md)）。検証済みビルドの再利用や任意の CircleCI オフロード（[docs/branches-and-ci.md](docs/branches-and-ci.md)、[TADR-0015](docs/adr/template/0015-circleci-pull-request-checks.md)）により CI コストも抑えます。
+- **進化し続ける共通基盤**: 共有・混在・アプリ固有の 3 区分で責務を分離し、テンプレートと派生アプリの間で汎用改善を双方向に共有します（[TADR-0003](docs/adr/template/0003-template-ownership.md)）。
 
 ## 技術構成
 
@@ -21,7 +23,7 @@ Harnavel（ハーナベル）は、Orca の worktree で AI エージェント�
 | Backend        | Laravel 13, PHP 8.5, Fortify                                           |
 | Frontend       | React 19, Inertia v3, TypeScript                                       |
 | Styling        | Tailwind CSS v4, Radix UI                                              |
-| Testing        | Pest v5, Playwright                                                    |
+| Testing        | Pest v5, Playwright, Vite+ (`vp test`)                                 |
 | Infrastructure | Local: Docker (Nginx, MariaDB, Mailpit) / Deploy: Cloudflare + XServer |
 
 ## クイックスタート
@@ -39,16 +41,19 @@ mise run dev:info
 
 ## 利用ガイド
 
-| ページ                                                                                             | 内容                                              |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| [はじめに](https://github.com/lefmarna/harnavel/wiki/はじめに)                                     | 手元で動かす、派生アプリを作る                    |
-| [開発環境とコマンド](https://github.com/lefmarna/harnavel/wiki/開発環境とコマンド)                 | worktree、ポート、日々使うコマンド                |
-| [同梱機能とカスタマイズ](https://github.com/lefmarna/harnavel/wiki/同梱機能とカスタマイズ)         | 認証などの同梱機能と、派生アプリで差し替える場所  |
-| [AI エージェントとの開発](https://github.com/lefmarna/harnavel/wiki/AIエージェントとの開発)        | スキル、MCP、検証フック、仕様駆動の進め方         |
-| [テストと品質チェック](https://github.com/lefmarna/harnavel/wiki/テストと品質チェック)             | テストの種類と実行方法、CI                        |
-| [デプロイと運用](https://github.com/lefmarna/harnavel/wiki/デプロイと運用)                         | Cloudflare + XServer の設定、初回配備と日々の運用 |
-| [テンプレート更新の取り込み](https://github.com/lefmarna/harnavel/wiki/テンプレート更新の取り込み) | テンプレートの改善を派生アプリへ取り込む          |
-| [トラブルシューティング](https://github.com/lefmarna/harnavel/wiki/トラブルシューティング)         | よくあるエラーと対処                              |
+| ページ                                                                                             | 内容                                                       |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [設計思想とアーキテクチャ](https://github.com/lefmarna/harnavel/wiki/設計思想とアーキテクチャ)     | 全体構成図、ハーネス・多層セキュリティ・コスト設計         |
+| [はじめに](https://github.com/lefmarna/harnavel/wiki/はじめに)                                     | 手元で動かす、派生アプリを作る                             |
+| [開発環境とコマンド](https://github.com/lefmarna/harnavel/wiki/開発環境とコマンド)                 | worktree、ポート、日々使うコマンド、コミット前フック       |
+| [同梱機能とカスタマイズ](https://github.com/lefmarna/harnavel/wiki/同梱機能とカスタマイズ)         | 認証・セキュリティ基盤などの同梱機能と差し替える場所       |
+| [AI エージェントとの開発](https://github.com/lefmarna/harnavel/wiki/AIエージェントとの開発)        | スキル、MCP、応答終了フック、仕様駆動開発、スキル評価      |
+| [テストと品質チェック](https://github.com/lefmarna/harnavel/wiki/テストと品質チェック)             | 独自ルール、ミューテーション、E2E 画面網羅・CSP 検査、CI   |
+| [Cloudflare のセットアップ](https://github.com/lefmarna/harnavel/wiki/Cloudflareのセットアップ)    | Cloudflare + XServer の事前設定とオリジン保護・Access 構成 |
+| [デプロイと運用](https://github.com/lefmarna/harnavel/wiki/デプロイと運用)                         | XServer 初回準備、初回配備、SSL 監視と日々の運用           |
+| [動作確認チェックリスト](https://github.com/lefmarna/harnavel/wiki/動作確認チェックリスト)         | 自動検証できない設定を含む配備後・変更後の確認手順         |
+| [テンプレート更新の取り込み](https://github.com/lefmarna/harnavel/wiki/テンプレート更新の取り込み) | テンプレートの改善を取り込み、汎用改善を還元する           |
+| [トラブルシューティング](https://github.com/lefmarna/harnavel/wiki/トラブルシューティング)         | よくあるエラーと対処                                       |
 
 ## リポジトリ内のドキュメント
 

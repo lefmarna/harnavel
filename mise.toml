@@ -14,7 +14,7 @@ run = [
   "mise run setup:env",
   "mise run up",
   "mise run setup:backend",
-  "node --import tsx scripts/dev-environment.ts initialize-app",
+  "node scripts/dev-environment.ts initialize-app",
   "mise run assets",
 ]
 
@@ -24,11 +24,11 @@ run = ["mise install", "pnpm install --frozen-lockfile"]
 
 [tasks."setup:env"]
 description = "Create local environment file if missing"
-run = "node --import tsx scripts/dev-environment.ts env"
+run = "node scripts/dev-environment.ts env"
 
 [tasks."setup:backend"]
 description = "Setup backend (requires running containers)"
-run = "node --import tsx scripts/dev-environment.ts backend"
+run = "node scripts/dev-environment.ts backend"
 
 [tasks.build]
 description = "Build docker containers"
@@ -37,7 +37,7 @@ run = "docker compose build"
 
 [tasks.up]
 description = "Start docker containers"
-run = "node --import tsx scripts/dev-environment.ts up"
+run = "node scripts/dev-environment.ts up"
 
 [tasks.stop]
 description = "Stop docker containers"
@@ -56,15 +56,15 @@ run = [
 
 [tasks."dev:info"]
 description = "Show this Worktree's local URLs and database names"
-run = "node --import tsx scripts/dev-environment.ts info"
+run = "node scripts/dev-environment.ts info"
 
 [tasks."infra:stop"]
 description = "Stop shared infrastructure after all Worktrees are down"
-run = "node --import tsx scripts/dev-environment.ts infra-stop"
+run = "node scripts/dev-environment.ts infra-stop"
 
 [tasks."worktree:remove"]
 description = "Remove this extra Worktree's containers, DBs, users and port allocation"
-run = "node --import tsx scripts/dev-environment.ts remove"
+run = "node scripts/dev-environment.ts remove"
 
 [tasks.ps]
 description = "List docker containers"

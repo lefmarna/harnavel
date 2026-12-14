@@ -5,7 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { envPort, readLocalEnv } from "./local-env";
+import { envPort, readLocalEnv } from "./local-env.ts";
 
 type Allocation = { path: string; slot: number; project: string; database: string };
 type Registry = { basePort: number; infra: string; allocations: Allocation[] };

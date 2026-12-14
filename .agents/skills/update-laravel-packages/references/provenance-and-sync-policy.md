@@ -39,7 +39,7 @@ provides it. If later history changes a capability, follow that evidence over th
 | Static analysis | `larastan/larastan`, `phpstan.neon.dist`, `composer analyse` | The configured analysis keeps passing |
 | Google authentication | `laravel/socialite`, Google auth services, routes, tests | OAuth and account-linking behavior is unchanged |
 | Browser E2E tests | `@playwright/test`, `playwright.config.ts`, `e2e/` | Smoke and auth browser coverage stays runnable |
-| Docs and script checks | `tsx`, `scripts/`, package scripts | Docs, deploy-safety, and unit script checks stay runnable |
+| Docs and script checks | Node's TypeScript type stripping, `scripts/tsconfig.json`, `scripts/`, package scripts | Docs, deploy-safety, and unit script checks stay runnable |
 | Git hooks | `vite-plus`, `.vite-hooks/`, the `staged` block of `vite.config.ts`, `prepare`/`check:hooks` | Hooks install locally without affecting production deploys |
 | Frontend toolchain | `vite-plus`, the `lint`/`fmt` blocks of `vite.config.ts`, the `vite@*` override in `pnpm-workspace.yaml`, TADR-0009 | Vite+ stays the single source of Vite, Oxfmt, Oxlint, and `oxlint-tsgolint`, with the `lint` block's guardrails |
 

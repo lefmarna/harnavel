@@ -12,12 +12,12 @@
 | Backend        | Laravel 13, PHP 8.5, Fortify                                           |
 | Frontend       | React 19, Inertia v3, TypeScript                                       |
 | Styling        | Tailwind CSS v4, Radix UI                                              |
-| Testing        | Pest v5, Playwright                                                    |
+| Testing        | Pest v5, Playwright, Vite+ (`vp test`)                                 |
 | Infrastructure | Local: Docker (Nginx, MariaDB, Mailpit) / Deploy: Cloudflare + XServer |
 
 ## 前提環境
 
-- Orca / Docker Compose / `mise`
+- Orca / Docker Compose / `mise` / `rsync`（配備のテストで使います）
 
 <!-- app:development:start -->
 {{APP_DEVELOPMENT_NOTES}}

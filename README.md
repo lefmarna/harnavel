@@ -26,7 +26,7 @@ Harnavel（ハーナベル）は、Orca の worktree で AI エージェント�
 
 ## クイックスタート
 
-前提環境は Docker Compose と `mise` です。worktree の作成には Orca を使います（`git worktree` でも代用できます）。
+前提環境は Docker Compose、`mise`、`rsync`（配備のテストで使います）です。worktree の作成には Orca を使います（`git worktree` でも代用できます）。
 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git

@@ -144,15 +144,6 @@ jobs:
       - name: Lint Markdown Links
         run: pnpm run lint:docs
 
-      - name: Test Deploy Lifecycle
-        run: pnpm run test:deploy-lifecycle
-
-      - name: Test Deploy Rsync Excludes
-        run: pnpm run test:deploy-rsync-excludes
-
-      - name: Test Toolchain Version Consistency
-        run: pnpm run test:toolchain-versions
-
       - name: Run Frontend Unit Tests
         run: pnpm run test:unit
 

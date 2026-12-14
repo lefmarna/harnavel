@@ -3,9 +3,8 @@
 Develop and Production serve application traffic only through Cloudflare's proxy on the Free and
 Zero Trust Free plans, with no paid add-ons and no non-Cloudflare fallback (Local does not use
 Cloudflare). Origin protection and user authentication stay separate: the origin admits only its own
-zone's traffic (except `/.well-known/acme-challenge/*` for XServer certificate validation), and
-Cloudflare Access replaces Basic auth for human access to Develop (and optionally pre-launch
-Production; public Production does not use Access in principle).
+zone's traffic, and Cloudflare Access replaces Basic auth for human access to Develop (and
+optionally pre-launch Production; public Production does not use Access in principle).
 
 A per-environment zone Transform Rule injects `X-Cloudflare-Proxy-Secret` on HTTPS requests to prove
 zone origin. Cloudflare Tunnel (needs a resident process), Authenticated Origin Pulls (unsupported

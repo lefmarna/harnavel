@@ -6,6 +6,7 @@ use App\Http\Middleware\RotateSessionOnConfirmation;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -68,7 +69,14 @@ describe('パスワード確認', function () {
         config(['session.driver' => 'database']);
         $user = User::factory()->create();
         $sessionId = str_repeat('a', 40);
-        insertDatabaseSession($sessionId, $user);
+        DB::table('sessions')->insert([
+            'id' => $sessionId,
+            'user_id' => $user->getKey(),
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Pest',
+            'payload' => '',
+            'last_activity' => time(),
+        ]);
 
         $this->actingAs($user)
             ->withCookie(config('session.cookie'), $sessionId)
@@ -77,7 +85,7 @@ describe('パスワード確認', function () {
 
         // 古い ID の行を消さないと、コピーされた Cookie がそのまま使える。
         expect(app('session.store')->getId())->not->toBe($sessionId)
-            ->and(databaseSessionIds())->not->toContain($sessionId);
+            ->and(DB::table('sessions')->where('id', $sessionId)->exists())->toBeFalse();
         $this->assertAuthenticatedAs($user);
     });
 

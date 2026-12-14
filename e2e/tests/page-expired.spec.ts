@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { createUser } from "../support/artisan";
-import { login, openConfirmedSettings, SETTINGS_PATHS, settingsUrl } from "../support/auth";
+import { login, openConfirmedSettings, settingsUrl } from "../support/auth";
 import { expect, test } from "../support/fixtures";
 
 const PAGE_EXPIRED_MESSAGE = "ページの有効期限が切れました。再度お試しください。";
@@ -72,8 +72,7 @@ test("画面の下の方で送信して有効期限が切れても、伝える�
   page,
   context,
 }) => {
-  await openProfileSettings(page);
-  await page.goto(SETTINGS_PATHS.security);
+  await openConfirmedSettings(page, createUser(), "security");
 
   await expireCsrfToken(context, "/settings/sessions");
   const logoutOtherSessions = page.locator('[data-test="logout-other-sessions-button"]');

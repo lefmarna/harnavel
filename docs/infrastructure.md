@@ -29,9 +29,8 @@ first deploy. Later `.env` changes take effect on the next deploy's `config:cach
 
 ## Cloudflare
 
-Required on Develop and Production ([TADR-0019](adr/template/0019-cloudflare-in-front-of-xserver.md))
-on the Free and Zero Trust Free plans (Local does not use Cloudflare); optional WAF Custom Rules,
-Rate Limiting, and app-specific cache rules stay app-owned. Delivery checks what it can on
+Required on Develop and Production ([TADR-0019](adr/template/0019-cloudflare-in-front-of-xserver.md)).
+Delivery checks what it can on
 `HEALTHCHECK_URL`'s host, but cannot see SSL/TLS mode (`Full (strict)` vs `Full`, or Configuration
 Rule overrides), visitor IP settings, Bot Fight Mode, Always Use HTTPS behind Access, alternate
 hosts (such as `www`), or the ACME Bypass application. Step-by-step dashboard setup, SSL
@@ -61,9 +60,8 @@ while Access is enabled pre-launch).
 Setup order (Develop first, so no private release is exposed during new setup or migration):
 
 1. On an existing private/Develop site being migrated, keep existing access restrictions or
-   temporarily close the origin (`.htaccess` `Require all denied`); origin secret protection takes
-   effect only once `delivery` replaces `.htaccess`, and its pre-check directory overrides root
-   `Require all denied`.
+   temporarily close the origin (see below); origin secret protection takes effect only once
+   `delivery` replaces `.htaccess`.
 2. Apply the origin, Cloudflare, and (before routing traffic or lifting legacy restrictions) Access
    settings in the table above.
 3. Add the GitHub environment secrets and run `delivery`, which validates routing, Access redirects,

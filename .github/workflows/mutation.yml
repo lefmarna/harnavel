@@ -10,7 +10,6 @@ on:
       - ".agents/**"
       - ".claude/**"
       - ".codex/**"
-      - ".gemini/**"
       - ".kiro/**"
       - "docs/**"
       - "e2e/**"

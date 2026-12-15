@@ -25,7 +25,6 @@ test-results
 .codex
 .cursor
 .DS_Store
-.gemini
 .github
 .kiro
 orca.yaml

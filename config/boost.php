@@ -27,9 +27,6 @@ return [
         'claude_code' => [
             'guidelines_path' => 'docs/generated/boost.md',
         ],
-        'gemini' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
         'cursor' => [
             'guidelines_path' => 'docs/generated/boost.md',
         ],

@@ -3,9 +3,9 @@ import { Link, usePage } from "@inertiajs/react";
 import AppLogoIcon from "@/components/app-logo-icon";
 import { Button } from "@/components/ui/button";
 import { dashboard, login, register } from "@/routes";
-import type { SharedData } from "@/types";
+import type { SharedData, WelcomePageProps } from "@/types";
 
-export default function Welcome({ canRegister = true }: { canRegister?: boolean }) {
+export default function Welcome({ canRegister }: WelcomePageProps) {
   const { auth, appDisplayName, appDescription } = usePage<SharedData>().props;
 
   return (

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RequirePasswordWhenSet;
+use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Models\User;
 use App\ViewModels\Settings\SecurityPageViewModel;
 use Database\Factories\UserFactory;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 
-mutates(RequirePasswordWhenSet::class, SecurityPageViewModel::class);
+mutates(PasswordUpdateRequest::class, RequirePasswordWhenSet::class, SecurityPageViewModel::class);
 
 describe('セキュリティ設定', function () {
     it('セキュリティ設定画面を表示できる', function () {

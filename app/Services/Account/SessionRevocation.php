@@ -15,7 +15,20 @@ class SessionRevocation
     public function __construct(private readonly UserRepositoryContract $userRepository) {}
 
     /**
-     * トランザクションの中で呼ぶ。失効より前に始まった変更を、失効の後に書き込ませない（TADR-0016）。
+     * 失効より前に始まった変更を、失効の後に書き込ませない（TADR-0016）。
+     *
+     * @template TReturn
+     *
+     * @param  callable(User): TReturn  $mutate  ロックして読み直した利用者を受け取り、同じトランザクションの中で動く
+     * @return TReturn
+     */
+    public function whileUnrevoked(User $user, callable $mutate): mixed
+    {
+        return DB::transaction(fn (): mixed => $mutate($this->lockUnrevoked($user)));
+    }
+
+    /**
+     * @deprecated トランザクションの外でも呼べてしまうため、whileUnrevoked() を使う
      */
     public function lockUnrevoked(User $user): User
     {
@@ -43,9 +56,7 @@ class SessionRevocation
     ): bool {
         $rememberToken = $user->getRememberToken();
 
-        $revoked = DB::transaction(function () use ($user, $mutate): bool {
-            $lockedUser = $this->lockUnrevoked($user);
-
+        $revoked = $this->whileUnrevoked($user, function (User $lockedUser) use ($user, $mutate): bool {
             if ($mutate !== null && $mutate($lockedUser) === false) {
                 return false;
             }
@@ -74,7 +85,7 @@ class SessionRevocation
      * 失効を保存した後に呼ぶ。本人の Cookie を盗んだ第三者も同じセッション ID を持つため、
      * ログインを保ったまま ID を作り直す。
      */
-    public function keepCurrentSession(Session $session, User $user, ?string $rememberToken): void
+    private function keepCurrentSession(Session $session, User $user, ?string $rememberToken): void
     {
         $session->migrate(destroy: true);
         $user->recordSessionGeneration($session);

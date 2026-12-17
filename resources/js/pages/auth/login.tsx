@@ -15,14 +15,7 @@ import { register } from "@/routes";
 import { google } from "@/routes/auth";
 import { store } from "@/routes/login";
 import { request } from "@/routes/password";
-
-type Props = {
-  error: string | null;
-  status: string | null;
-  canResetPassword: boolean;
-  canRegister: boolean;
-  canGoogleLogin: boolean;
-};
+import type { LoginPageProps } from "@/types";
 
 export default function Login({
   error,
@@ -30,7 +23,7 @@ export default function Login({
   canResetPassword,
   canRegister,
   canGoogleLogin,
-}: Props) {
+}: LoginPageProps) {
   const canUsePasskey = usePasskeyAvailable();
 
   return (

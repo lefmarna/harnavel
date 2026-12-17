@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Support\AccountLoginThrottle;
 use Database\Factories\UserFactory;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Password;
 
-mutates(ResetUserPassword::class);
+mutates(AccountLoginThrottle::class, ResetUserPassword::class);
 
 describe('ログイン', function () {
     it('ログイン画面から認証できる', function () {
@@ -67,6 +69,28 @@ describe('ログイン', function () {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
             ->post(route('login.store'), ['email' => $user->email, 'password' => UserFactory::DEFAULT_PASSWORD])
             ->assertTooManyRequests();
+    });
+
+    it('あるアカウントへのログイン失敗は、ほかのアカウントの上限に数えない', function () {
+        $target = User::factory()->create();
+        $other = User::factory()->create();
+
+        for ($attempt = 1; $attempt <= 20; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "192.0.2.{$attempt}"])
+                ->post(route('login.store'), ['email' => $target->email, 'password' => 'wrong-password']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
+            ->post(route('login.store'), ['email' => $other->email, 'password' => UserFactory::DEFAULT_PASSWORD]);
+        $this->assertAuthenticatedAs($other);
+    });
+
+    // 形式を変えると、配備した時点で数えていた失敗を忘れ、制限中のアカウントを試し直せてしまう。
+    it('アカウント単位の上限は、配備をまたいで同じキーで数える', function () {
+        Cache::forever('login-throttle-generation|'.hash('sha256', 'user@example.com'), 'generation');
+
+        expect(AccountLoginThrottle::key('User@Example.com'))->toBe('account|user@example.com|generation')
+            ->and(AccountLoginThrottle::key('other@example.com'))->toBe('account|other@example.com|');
     });
 
     it('ログインに成功した試行はアカウント単位の上限に数えない', function () {

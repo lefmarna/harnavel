@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
         ["sh .vite-hooks/wayfinder", "docker compose exec -T app vendor/bin/pint --format=agent"],
       ],
       "*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}": "vp lint --fix --no-error-on-unmatched-pattern",
-      "*.{cjs,css,cts,html,js,json,jsx,md,mjs,mts,toml,ts,tsx,yaml,yml}":
+      "*.{cjs,css,cts,html,js,json,jsonc,jsx,md,mjs,mts,toml,ts,tsx,yaml,yml}":
         "vp fmt --no-error-on-unmatched-pattern",
       // 全体検証を staged の外へ出すと、未ステージ差分の復元後に検証してしまう。
       "*": () => "pnpm check:hooks",
@@ -93,6 +93,7 @@ export default defineConfig(({ mode }) => {
         "eslint/no-fallthrough": "error",
         "import/default": "off",
         "import/namespace": "off",
+        "import/no-cycle": "error",
         // 正しい ARIA の部品や props で中身を渡す部品にも反応するため、外す。
         "jsx-a11y/control-has-associated-label": "off",
         "jsx-a11y/heading-has-content": "off",
@@ -179,6 +180,7 @@ export default defineConfig(({ mode }) => {
         ".claude/skills/**",
         ".kiro/**/*.md",
         "docs/generated/**/*.md",
+        "resources/js/types/page-props.ts",
         "storage/inertia-devtools/",
       ],
       overrides: [

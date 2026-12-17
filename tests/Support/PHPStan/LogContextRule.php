@@ -7,18 +7,20 @@ namespace Tests\Support\PHPStan;
 use Illuminate\Support\Facades\Log;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Psr\Log\LoggerInterface;
 
 /**
- * @implements Rule<StaticCall>
+ * @implements Rule<CallLike>
  */
 final class LogContextRule implements Rule
 {
@@ -28,21 +30,26 @@ final class LogContextRule implements Rule
 
     public function getNodeType(): string
     {
-        return StaticCall::class;
+        return CallLike::class;
     }
 
     public function processNode(Node $node, Scope $scope): array
     {
-        if (! $node->class instanceof Name
-            || $scope->resolveName($node->class) !== Log::class
-            || ! $node->name instanceof Identifier
-            || ! in_array($node->name->name, self::LEVELS, true)
-        ) {
+        if ($node->isFirstClassCallable()) {
             return [];
         }
 
-        $message = $node->getArgs()[0] ?? null;
-        $context = $node->getArgs()[1] ?? null;
+        $arguments = $node->getArgs();
+        $method = $node instanceof FuncCall && $node->name instanceof Name && in_array($node->name->toLowerString(), ['logger', 'info'], true)
+            ? 'info'
+            : FacadeCall::method($node, $scope, Log::class, LoggerInterface::class);
+
+        [$message, $context] = match (true) {
+            in_array($method, self::LEVELS, true) => [$arguments[0] ?? null, $arguments[1] ?? null],
+            in_array($method, ['log', 'write'], true) => [$arguments[1] ?? null, $arguments[2] ?? null],
+            in_array($method, ['sharecontext', 'withcontext'], true) => [null, $arguments[0] ?? null],
+            default => [null, null],
+        };
 
         return array_map(
             fn (string $error) => RuleErrorBuilder::message("{$error}（docs/logging-guidelines.md）。")

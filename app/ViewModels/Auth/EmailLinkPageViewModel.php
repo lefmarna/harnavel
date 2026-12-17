@@ -11,40 +11,54 @@ final readonly class EmailLinkPageViewModel extends PageViewModel
 {
     /**
      * @param  string  $copyKey  confirm・success・error ごとの title と description を持つ翻訳キー
-     * @param  'confirm'|'success'|'error'  $status
+     * @param  'success'|'error'|array{actionUrl: string, email: string}  $state  確認を求める画面だけが、実行先とアドレスを持つ
      */
-    public function __construct(
+    private function __construct(
         private string $copyKey,
-        private string $status,
-        private ?string $actionUrl = null,
-        private ?string $email = null,
+        private string|array $state,
     ) {}
+
+    public static function confirm(string $copyKey, string $actionUrl, string $email): self
+    {
+        return new self($copyKey, ['actionUrl' => $actionUrl, 'email' => $email]);
+    }
+
+    public static function success(string $copyKey): self
+    {
+        return new self($copyKey, 'success');
+    }
+
+    public static function error(string $copyKey): self
+    {
+        return new self($copyKey, 'error');
+    }
 
     /**
      * @return array{
-     *     status: string,
-     *     actionUrl?: string,
-     *     email?: string,
+     *     status: 'confirm',
+     *     actionUrl: string,
+     *     email: string,
+     *     seo: array{title: string, description: string, robots: string}
+     * }|array{
+     *     status: 'success'|'error',
      *     seo: array{title: string, description: string, robots: string}
      * }
      */
     public function toInertiaProperties(RenderContext $context): array
     {
-        $props = ['status' => $this->status];
+        return is_array($this->state)
+            ? ['status' => 'confirm', ...$this->state, 'seo' => $this->seo('confirm')]
+            : ['status' => $this->state, 'seo' => $this->seo($this->state)];
+    }
 
-        if ($this->actionUrl !== null) {
-            $props['actionUrl'] = $this->actionUrl;
-        }
-
-        if ($this->email !== null) {
-            $props['email'] = $this->email;
-        }
-
-        $props['seo'] = $this->noIndexSeo(
-            __("{$this->copyKey}.{$this->status}.title"),
-            __("{$this->copyKey}.{$this->status}.description"),
+    /**
+     * @return array{title: string, description: string, robots: string}
+     */
+    private function seo(string $status): array
+    {
+        return $this->noIndexSeo(
+            __("{$this->copyKey}.{$status}.title"),
+            __("{$this->copyKey}.{$status}.description"),
         );
-
-        return $props;
     }
 }

@@ -28,6 +28,8 @@ use Throwable;
 
 class GoogleAuthController extends Controller
 {
+    private const string LINK_COPY_KEY = 'pages.auth.google_link';
+
     private const REAUTHENTICATION_SESSION_KEY = 'google_reauthentication';
 
     public function __construct(
@@ -193,15 +195,9 @@ class GoogleAuthController extends Controller
     {
         $linkPayload = $this->validatedGoogleLinkPayload($request);
 
-        if ($linkPayload === null) {
-            return $this->googleLinkVerifyPage('error');
-        }
-
-        return $this->googleLinkVerifyPage(
-            'confirm',
-            actionUrl: $request->fullUrl(),
-            email: $linkPayload['email'],
-        );
+        return $this->googleLinkVerifyPage($linkPayload === null
+            ? EmailLinkPageViewModel::error(self::LINK_COPY_KEY)
+            : EmailLinkPageViewModel::confirm(self::LINK_COPY_KEY, $request->fullUrl(), $linkPayload['email']));
     }
 
     public function linkComplete(Request $request, string $userId): RedirectResponse
@@ -231,12 +227,12 @@ class GoogleAuthController extends Controller
 
     public function linkCompleted(): Response
     {
-        return $this->googleLinkVerifyPage('success');
+        return $this->googleLinkVerifyPage(EmailLinkPageViewModel::success(self::LINK_COPY_KEY));
     }
 
     public function linkFailed(): Response
     {
-        return $this->googleLinkVerifyPage('error');
+        return $this->googleLinkVerifyPage(EmailLinkPageViewModel::error(self::LINK_COPY_KEY));
     }
 
     /**
@@ -248,14 +244,8 @@ class GoogleAuthController extends Controller
         return SignedPayloadLink::read($request, ['google_id', 'email', 'session_generation']);
     }
 
-    /**
-     * @param  'confirm'|'success'|'error'  $status
-     */
-    private function googleLinkVerifyPage(string $status, ?string $actionUrl = null, ?string $email = null): Response
+    private function googleLinkVerifyPage(EmailLinkPageViewModel $viewModel): Response
     {
-        return Inertia::render(
-            'auth/google-link/verify',
-            new EmailLinkPageViewModel('pages.auth.google_link', $status, $actionUrl, $email),
-        );
+        return Inertia::render('auth/google-link/verify', $viewModel);
     }
 }

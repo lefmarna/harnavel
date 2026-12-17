@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -24,4 +25,26 @@ function logging(User $user, Throwable $e, array $context, bool $failed): void
     Log::warning('Delivery failed.', ['recipient' => $user->email]);
     Log::warning('Delivery failed.', ['exception' => $e]);
     Log::warning('Delivery failed.', ['reason' => $e->getMessage()]);
+}
+
+/**
+ * ファサードのレベル別メソッドのほかにも、ログへ書く道はある。
+ */
+function otherWaysToLog(User $user, Throwable $e, LoggerInterface $logger, ?LoggerInterface $nullable): void
+{
+    Log::channel('daily')->info('Account was deleted.', ['user_id' => $user->getKey()]);
+    logger()->info('Account was deleted.');
+    logger('Account was deleted.');
+    Log::log('info', 'Account was deleted.', ['user_id' => $user->getKey()]);
+    Log::shareContext(['user_id' => $user->getKey()]);
+
+    Log::channel('daily')->info($e->getMessage());
+    logger()->warning('Delivery failed.', ['reason' => $e->getMessage()]);
+    logger('送信に失敗しました。');
+    info('Delivery failed.', ['recipient' => $user->email]);
+    $logger->error("Delivery failed: {$e->getMessage()}");
+    $nullable?->error("Delivery failed: {$e->getMessage()}");
+    Log::log('info', 'Delivery failed.', ['email' => 'x']);
+    Log::shareContext(['email' => 'x']);
+    Log::withContext(['user' => $user]);
 }

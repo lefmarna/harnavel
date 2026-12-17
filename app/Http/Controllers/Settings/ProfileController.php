@@ -17,7 +17,6 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
@@ -58,8 +57,7 @@ class ProfileController extends Controller
         /** @var array{name: string, email: string} $validated */
         $validated = $request->validated();
 
-        DB::transaction(function () use ($user, $validated): void {
-            $lockedUser = $this->sessionRevocation->lockUnrevoked($user);
+        $this->sessionRevocation->whileUnrevoked($user, function (User $lockedUser) use ($user, $validated): void {
             $lockedUser->name = $validated['name'];
 
             // 大文字小文字だけの違いは同じアドレスなので、確認を待たずに反映する。判定はロックした行で行い、
@@ -100,7 +98,7 @@ class ProfileController extends Controller
         $user = $this->currentUser($request);
 
         // ログアウトは remember_token を作り直すので、失効の判定より後に行う。
-        DB::transaction(fn () => $this->userRepository->delete($this->sessionRevocation->lockUnrevoked($user)));
+        $this->sessionRevocation->whileUnrevoked($user, $this->userRepository->delete(...));
 
         Auth::logout();
 

@@ -19,15 +19,17 @@ use Inertia\Response;
  */
 class EmailChangeController extends Controller
 {
+    private const string COPY_KEY = 'pages.auth.email_change.verify';
+
     public function __construct(private readonly EmailChangeService $emailChangeService) {}
 
     public function verify(Request $request): Response
     {
         $payload = $this->readPayload($request);
 
-        return $payload === null
-            ? $this->page('error')
-            : $this->page('confirm', $request->fullUrl(), $payload['to']);
+        return $this->page($payload === null
+            ? EmailLinkPageViewModel::error(self::COPY_KEY)
+            : EmailLinkPageViewModel::confirm(self::COPY_KEY, $request->fullUrl(), $payload['to']));
     }
 
     public function complete(Request $request, string $userId): RedirectResponse
@@ -42,12 +44,12 @@ class EmailChangeController extends Controller
 
     public function completed(): Response
     {
-        return $this->page('success');
+        return $this->page(EmailLinkPageViewModel::success(self::COPY_KEY));
     }
 
     public function failed(): Response
     {
-        return $this->page('error');
+        return $this->page(EmailLinkPageViewModel::error(self::COPY_KEY));
     }
 
     /**
@@ -59,11 +61,8 @@ class EmailChangeController extends Controller
         return SignedPayloadLink::read($request, ['from', 'to', 'state']);
     }
 
-    /**
-     * @param  'confirm'|'success'|'error'  $status
-     */
-    private function page(string $status, ?string $actionUrl = null, ?string $email = null): Response
+    private function page(EmailLinkPageViewModel $viewModel): Response
     {
-        return Inertia::render('auth/email-change/verify', new EmailLinkPageViewModel('pages.auth.email_change.verify', $status, $actionUrl, $email));
+        return Inertia::render('auth/email-change/verify', $viewModel);
     }
 }

@@ -20,6 +20,7 @@ const OXFMT_EXTS = new Set([
   ".js",
   ".jsx",
   ".json",
+  ".jsonc",
   ".md",
   ".mjs",
   ".mts",
@@ -31,6 +32,7 @@ const OXFMT_EXTS = new Set([
 ]);
 const LINT_EXTS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]);
 const FRONTEND_TOOLCHAIN_FILES = new Set([
+  "knip.jsonc",
   "mise.toml",
   "package.json",
   "pnpm-lock.yaml",
@@ -39,6 +41,7 @@ const FRONTEND_TOOLCHAIN_FILES = new Set([
 const PHP_EXTS = new Set([".php"]);
 const TS_EXTS = new Set([".cts", ".mts", ".ts", ".tsx"]);
 const MD_EXTS = new Set([".md"]);
+const CSS_EXTS = new Set([".css"]);
 
 function emitOk() {
   // Antigravity は {} で停止を許可し、Claude Code / Codex は空出力で許可する。
@@ -191,6 +194,13 @@ async function main() {
 
   if (hasPnpm && (hasTs || hasTypeConfigChange || hasFrontendToolchainChange)) {
     tasks.push(runAsync(["pnpm", "types:check"], repo, "Types"));
+  }
+
+  if (
+    hasPnpm &&
+    (lintAll.length || byExt(all, CSS_EXTS).length > 0 || hasFrontendToolchainChange)
+  ) {
+    tasks.push(runAsync(["pnpm", "unused:check"], repo, "Unused files and dependencies"));
   }
 
   if (hasPnpm && (lintAll.length || hasFrontendToolchainChange || hasCiChange)) {

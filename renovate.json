@@ -49,6 +49,13 @@
       "separateMajorMinor": false
     },
     {
+      "description": "Boost は更新と同時に指針とスキルを作り直すため、自動ではマージせず update-laravel-packages で上げる。",
+      "matchPackageNames": ["laravel/boost"],
+      "groupName": "laravel/boost",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "PHP、MariaDB、Composer は XServer と配備手順の版に合わせて手で更新する。",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["php", "cimg/php", "mariadb", "composer"],

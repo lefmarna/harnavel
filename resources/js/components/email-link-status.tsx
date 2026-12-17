@@ -5,12 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import AuthLayout from "@/layouts/auth-layout";
 import { cn } from "@/lib/utils";
-
-export type EmailLinkPageProps = {
-  status: "confirm" | "success" | "error";
-  actionUrl?: string;
-  email?: string;
-};
+import type { EmailLinkPageProps } from "@/types";
 
 const iconStyles = {
   confirm: "bg-primary/10 text-primary",
@@ -50,19 +45,11 @@ export function EmailLinkConfirmButton({
   actionUrl,
   children,
 }: {
-  actionUrl?: string;
+  actionUrl: string;
   children: ReactNode;
 }) {
   return (
-    <Button
-      type="button"
-      className="w-full"
-      onClick={() => {
-        if (actionUrl) {
-          router.post(actionUrl);
-        }
-      }}
-    >
+    <Button type="button" className="w-full" onClick={() => router.post(actionUrl)}>
       {children}
     </Button>
   );

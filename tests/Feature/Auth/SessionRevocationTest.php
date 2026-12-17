@@ -15,6 +15,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Validated;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -351,19 +352,25 @@ describe('セッションの失効', function () {
         expect($user->refresh()->getRememberToken())->toBe($owner->getRememberToken());
     });
 
-    it('失効していないことは、利用者の行をロックして確かめる', function () {
+    it('失効していないことは、変更と同じトランザクションの中で利用者の行をロックして確かめる', function () {
         $user = User::factory()->create();
-        $foundWithLock = false;
+        $level = DB::transactionLevel();
+        $found = [];
         app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-            find: function (string|int $id, bool $lock) use (&$foundWithLock): ?User {
-                $foundWithLock = $lock;
+            find: function (string|int $id, bool $lock) use (&$found): ?User {
+                $found = [$lock, DB::transactionLevel()];
 
                 return User::query()->find($id);
             },
         ));
 
-        expect(app(SessionRevocation::class)->lockUnrevoked($user)->is($user))->toBeTrue()
-            ->and($foundWithLock)->toBeTrue();
+        $result = app(SessionRevocation::class)->whileUnrevoked(
+            $user,
+            fn (User $lockedUser): array => [$lockedUser->is($user), $lockedUser === $user, DB::transactionLevel()],
+        );
+
+        expect($found)->toBe([true, $level + 1])
+            ->and($result)->toBe([true, false, $level + 1]);
     });
 
     it('失効させた後の利用者に未保存の変更を残さず、次の保存で古い値を書き戻さない', function () {

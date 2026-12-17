@@ -11,3 +11,9 @@ and the binding check sees it.
 delivery boundary. A `*PageViewModel` extends `PageViewModel` to shape one Inertia page's props and
 SEO; a fragment several pages share is a plain `*ViewModel` with `toArray()`. A value a service
 returns lives in that service's namespace; only values several layers share go to `app/ValueObjects`.
+
+The `@return` array shape of those methods and of `HandleInertiaRequests::sharedProps()` is the
+contract with the frontend: PHPStan checks the PHP side, and `resources/js/types/page-props.ts` is
+generated from it (`mise run page-props`) and committed, so a spec rather than a build step catches
+drift. A ViewModel without a declared shape gets no type. Wayfinder's unreleased next version
+generates page props itself; replace this generator once that is stable and reads ViewModels.

@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Http\Middleware\HandleInertiaRequests;
+use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprIntegerNode;
+use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprStringNode;
+use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
+use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\TypeNode;
+use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
+use PHPStan\PhpDocParser\Lexer\Lexer;
+use PHPStan\PhpDocParser\Parser\ConstExprParser;
+use PHPStan\PhpDocParser\Parser\PhpDocParser;
+use PHPStan\PhpDocParser\Parser\TokenIterator;
+use PHPStan\PhpDocParser\Parser\TypeParser;
+use PHPStan\PhpDocParser\ParserConfig;
+use ReflectionClass;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * PHPStan が確かめた @return の形から、画面が受け取る props の TypeScript 型を作る（TADR-0005）。
+ */
+final class PagePropTypes
+{
+    public static function generate(): string
+    {
+        $root = dirname(__DIR__, 2);
+        $types = ['SharedProps' => self::ofMethod(HandleInertiaRequests::class, 'sharedProps')];
+
+        foreach (Finder::create()->files()->in("{$root}/app/ViewModels")->name('*ViewModel.php')->sortByName() as $file) {
+            /** @var class-string $class */
+            $class = 'App\\ViewModels\\'.strtr($file->getRelativePathname(), ['/' => '\\', '.php' => '']);
+
+            $types[$file->getBasename('ViewModel.php').'Props'] = self::ofMethod($class, 'toInertiaProperties')
+                ?? self::ofMethod($class, 'toArray');
+        }
+
+        $source = "// PHP の @return から作る。手で直さず、`mise run page-props` で作り直す。\n";
+
+        foreach (array_filter($types) as $name => $type) {
+            $source .= "\nexport type {$name} = {$type};\n";
+        }
+
+        return $source;
+    }
+
+    /**
+     * @return string|null 配列の形を宣言していなければ null
+     */
+    public static function fromReturnTag(string $phpDoc): ?string
+    {
+        $config = new ParserConfig([]);
+        $constants = new ConstExprParser($config);
+        $parser = new PhpDocParser($config, new TypeParser($config, $constants), $constants);
+        $tag = $parser->parse(new TokenIterator(new Lexer($config)->tokenize($phpDoc)))->getReturnTagValues()[0] ?? null;
+        $shapes = $tag?->type instanceof UnionTypeNode ? $tag->type->types : [$tag?->type];
+
+        return $tag !== null && array_all($shapes, fn (?TypeNode $shape): bool => $shape instanceof ArrayShapeNode)
+            ? self::typeScript($tag->type)
+            : null;
+    }
+
+    /**
+     * @param  class-string  $class
+     */
+    private static function ofMethod(string $class, string $method): ?string
+    {
+        $reflection = new ReflectionClass($class);
+        $phpDoc = $reflection->hasMethod($method) ? $reflection->getMethod($method)->getDocComment() : false;
+
+        return $phpDoc === false ? null : self::fromReturnTag($phpDoc);
+    }
+
+    private static function typeScript(TypeNode $type, string $indent = ''): string
+    {
+        return match (true) {
+            $type instanceof NullableTypeNode => self::typeScript($type->type, $indent).' | null',
+            $type instanceof UnionTypeNode => implode(' | ', array_map(fn (TypeNode $member): string => self::typeScript($member, $indent), $type->types)),
+            $type instanceof ArrayShapeNode => self::shape($type, $indent),
+            $type instanceof GenericTypeNode => self::generic($type, $indent),
+            $type instanceof ConstTypeNode => match (true) {
+                $type->constExpr instanceof ConstExprStringNode => self::quoted($type->constExpr->value),
+                $type->constExpr instanceof ConstExprIntegerNode => $type->constExpr->value,
+                default => 'unknown',
+            },
+            $type instanceof IdentifierTypeNode => self::identifier($type->name),
+            default => 'unknown',
+        };
+    }
+
+    private static function shape(ArrayShapeNode $shape, string $indent): string
+    {
+        $lines = [];
+
+        foreach ($shape->items as $item) {
+            if ($item->keyName === null) {
+                return 'unknown';
+            }
+
+            $key = $item->keyName instanceof ConstExprStringNode ? $item->keyName->value : (string) $item->keyName;
+            $name = preg_match('/^[a-z_]\w*$/i', $key) === 1 ? $key : self::quoted($key);
+            $lines[] = "{$indent}  {$name}".($item->optional ? '?' : '').': '.self::typeScript($item->valueType, "{$indent}  ").";\n";
+        }
+
+        return "{\n".implode('', $lines)."{$indent}}";
+    }
+
+    private static function generic(GenericTypeNode $type, string $indent): string
+    {
+        $name = (string) $type->type;
+        $arguments = array_map(fn (TypeNode $argument): string => self::typeScript($argument, $indent), $type->genericTypes);
+
+        return match (true) {
+            in_array($name, ['list', 'non-empty-list'], true) && isset($arguments[0]) => "Array<{$arguments[0]}>",
+            // 整数のキーは、連番かどうかで JSON の配列にもオブジェクトにもなる。
+            $name === 'array' && ($arguments[0] ?? null) === 'string' && isset($arguments[1]) => "Record<string, {$arguments[1]}>",
+            default => 'unknown',
+        };
+    }
+
+    private static function quoted(string $value): string
+    {
+        return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    private static function identifier(string $name): string
+    {
+        return match (true) {
+            in_array($name, ['int', 'float', 'positive-int', 'non-negative-int'], true) => 'number',
+            $name === 'bool' => 'boolean',
+            in_array($name, ['string', 'non-empty-string', 'numeric-string', 'class-string'], true) => 'string',
+            in_array($name, ['null', 'true', 'false'], true) => $name,
+            preg_match('/(^|\\\\)Carbon(Immutable|Interface)?$/', $name) === 1 => 'string',
+            default => 'unknown',
+        };
+    }
+}

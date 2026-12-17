@@ -148,10 +148,11 @@ needs a declaration change becomes a `security` issue, resolved here when the co
 - Run `docker compose exec -T app php artisan boost:update` after the clean install; add
   `--discover` only when new packages may ship guidance, and review interactive additions.
 - Run the affected narrow checks, then `mise run verify:backend`, `pnpm format:check`,
-  `pnpm lint:check`, `pnpm types:check`, `pnpm test:unit`, `pnpm lint:docs`, and
-  `pnpm test:e2e --reporter=dot`.
+  `pnpm lint:check`, `pnpm types:check`, `pnpm unused:check`, `pnpm test:unit`,
+  `pnpm lint:docs`, and `pnpm test:e2e --reporter=dot`.
 - After approval, commit the toolchain, manifests, lockfiles, and Boost resources alone, without
-  skeleton synchronization.
+  skeleton synchronization. If Boost changed a skill or guideline, then propose measuring it with
+  `scripts/eval-skill.ts`, which evaluates `HEAD` and spends agent usage, so it needs approval.
 
 ## Phase 2: Laravel Skeleton Synchronization
 

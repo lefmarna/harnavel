@@ -15,7 +15,7 @@ import AppLayout from "@/layouts/app-layout";
 import SettingsLayout from "@/layouts/settings/layout";
 import { edit } from "@/routes/profile";
 import { send } from "@/routes/verification";
-import type { BreadcrumbItem, SharedData } from "@/types";
+import type { BreadcrumbItem, ProfilePageProps, SharedData } from "@/types";
 
 const breadcrumbs: BreadcrumbItem[] = [
   {
@@ -24,13 +24,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   },
 ];
 
-export default function Profile({
-  mustVerifyEmail,
-  status,
-}: {
-  mustVerifyEmail: boolean;
-  status: string | null;
-}) {
+export default function Profile({ mustVerifyEmail, status }: ProfilePageProps) {
   const { auth } = usePage<SharedData>().props;
   const form = useRef<FormComponentRef>(null);
   const user = auth.user;

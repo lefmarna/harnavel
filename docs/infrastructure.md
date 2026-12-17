@@ -90,6 +90,9 @@ environment and point to `routes/console.php` rather than listing tasks (e.g.,
 
 ## Host runtime constraints
 
+- **Background work**: XServer runs no queue worker or other long-running process. Work queued on the
+  configured `sync` connection runs inside the request and ignores its delay, so wrap what can follow
+  the response in `defer()`, and schedule the rest.
 - **Response header size**: an 8–9 KB `Link` header from `AddLinkHeadersForPreloadedAssets` caused
   vendor-layer 500s (`Premature end of script headers`, nothing in Laravel logs). Treat any header
   line over 8 KB as unsafe. `@vite` already emits `<link rel="modulepreload">` tags, and Cloudflare

@@ -111,6 +111,35 @@ docker compose exec {{vars.agent_env}} app scripts/run-pest-locked.sh vendor/bin
 """
 raw = true
 
+[tasks."mutate:changed"]
+description = "Run mutation testing on the mutates() classes this branch changes or opts in"
+run = """
+base=origin/main
+! git rev-parse --verify -q origin/develop >/dev/null || base=origin/develop
+fork=$(git merge-base "$base" HEAD)
+before=/tmp/mutation-before
+git archive "$fork" tests | docker compose exec -T app sh -c "rm -rf $before && mkdir $before && tar -x -C $before"
+classes=$(
+  { git diff --name-only --no-renames -z "$fork" && git ls-files --others --exclude-standard -z; } |
+    docker compose exec -T app php scripts/changed-mutation-classes.php "$before"
+)
+if [ -z "$classes" ]; then
+  echo "変更したクラスとテストに、mutates() の対象はありません。"
+  exit 0
+fi
+mise run mutate --min=100 --class="$classes"
+"""
+raw = true
+
+[tasks."page-props"]
+description = "Regenerate the TypeScript types of Inertia page props from PHP"
+run = '''
+docker compose exec app php -r '
+  require "vendor/autoload.php";
+  file_put_contents("resources/js/types/page-props.ts", Tests\Support\PagePropTypes::generate());
+'
+'''
+
 [tasks.analyse]
 description = "Run static analysis (Larastan/PHPStan)"
 run = "docker compose exec {{vars.agent_env}} app composer analyse"

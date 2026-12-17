@@ -1,33 +1,31 @@
 import { Link } from "@inertiajs/react";
 import { Check, Link as LinkIcon, XCircle } from "lucide-react";
 
-import EmailLinkStatus, {
-  EmailLinkConfirmButton,
-  type EmailLinkPageProps,
-} from "@/components/email-link-status";
+import EmailLinkStatus, { EmailLinkConfirmButton } from "@/components/email-link-status";
 import { Button } from "@/components/ui/button";
 import { login } from "@/routes";
 import { google } from "@/routes/auth";
+import type { EmailLinkPageProps } from "@/types";
 
-export default function GoogleLinkVerify({ status, actionUrl, email }: EmailLinkPageProps) {
-  if (status === "confirm") {
+export default function GoogleLinkVerify(props: EmailLinkPageProps) {
+  if (props.status === "confirm") {
     return (
       <EmailLinkStatus
-        status={status}
+        status={props.status}
         icon={LinkIcon}
-        message={`${email ?? "このアカウント"} にGoogleログインを連携します。問題なければ、下のボタンを押して完了してください。`}
+        message={`${props.email} にGoogleログインを連携します。問題なければ、下のボタンを押して完了してください。`}
       >
-        <EmailLinkConfirmButton actionUrl={actionUrl}>
+        <EmailLinkConfirmButton actionUrl={props.actionUrl}>
           Googleログインを連携する
         </EmailLinkConfirmButton>
       </EmailLinkStatus>
     );
   }
 
-  if (status === "success") {
+  if (props.status === "success") {
     return (
       <EmailLinkStatus
-        status={status}
+        status={props.status}
         icon={Check}
         message="Googleログインの連携手続きが完了しました。次回からはGoogleでログインできます。"
       >
@@ -46,7 +44,7 @@ export default function GoogleLinkVerify({ status, actionUrl, email }: EmailLink
 
   return (
     <EmailLinkStatus
-      status={status}
+      status={props.status}
       icon={XCircle}
       message="Googleログインの連携に失敗しました。リンクが無効か、期限切れ、または現在のアカウント状態では連携できない可能性があります。"
     >

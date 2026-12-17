@@ -107,6 +107,17 @@ jobs:
       - name: Run Pint
         run: vendor/bin/pint --test
 
+      # 派生アプリは生成した指針とスキルをテンプレートから受け取るため、テンプレートでだけ比べる。
+      - name: Check Boost Guidelines and Skills
+        if: github.event.repository.is_template
+        run: |
+          php artisan boost:update
+          git add -A boost.json docs/generated .agents/skills .claude/skills
+          git diff --cached --exit-code || {
+            echo "::error::php artisan boost:update の結果をコミットしてください。"
+            exit 1
+          }
+
       - name: Cache PHPStan result cache
         uses: actions/cache@v6.1.0
         with:
@@ -131,6 +142,9 @@ jobs:
 
       - name: Type Check Frontend
         run: pnpm run types:check
+
+      - name: Check Unused Frontend Files and Dependencies
+        run: pnpm run unused:check
 
       # rhysd/actionlint は action.yml を提供しないため、公式 Docker イメージを使う。
       - name: Lint GitHub Actions Workflows

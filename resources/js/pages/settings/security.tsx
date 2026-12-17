@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import AppLayout from "@/layouts/app-layout";
 import SettingsLayout from "@/layouts/settings/layout";
 import { edit } from "@/routes/security";
-import type { BreadcrumbItem, Passkey, SharedData } from "@/types";
+import type { BreadcrumbItem, SecurityPageProps, SharedData } from "@/types";
 
 const breadcrumbs: BreadcrumbItem[] = [
   {
@@ -25,21 +25,13 @@ const breadcrumbs: BreadcrumbItem[] = [
   },
 ];
 
-type Props = {
-  canManagePasskeys: boolean;
-  canRegisterPasskey: boolean;
-  passkeys: Passkey[];
-  googleLinked: boolean;
-  canUnlinkGoogle: boolean;
-};
-
 export default function Security({
   canManagePasskeys,
   canRegisterPasskey,
   passkeys,
   googleLinked,
   canUnlinkGoogle,
-}: Props) {
+}: SecurityPageProps) {
   const { auth, flash } = usePage<SharedData>().props;
   const hasPassword = auth.hasPassword;
   const passwordInput = useRef<HTMLInputElement>(null);

@@ -7,6 +7,7 @@ use App\Exceptions\GoogleLinkConfirmationPendingException;
 use App\Models\User;
 use App\Services\GoogleAuth\GoogleAuthServiceContract;
 use App\Services\Observability\ProductionExceptionNotifier;
+use App\Support\GoogleOAuth;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ use Laravel\Socialite\Two\GoogleProvider;
 use Symfony\Component\Mailer\Exception\TransportException;
 
 use function Pest\Laravel\mock;
+
+mutates(GoogleOAuth::class);
 
 beforeEach(function () {
     configureGoogleOAuth(true);
@@ -53,7 +56,7 @@ describe('Google OAuth コントローラ', function () {
     });
 
     it('redirect() は Google OAuth 未設定時にログイン画面へ戻す', function () {
-        config(['services.google.client_id' => null]);
+        configureGoogleOAuth(false);
 
         $this->get(route('auth.google'))
             ->assertRedirect(route('login'))
@@ -61,7 +64,7 @@ describe('Google OAuth コントローラ', function () {
     });
 
     it('callback() は Google OAuth 未設定時にログイン画面へ戻す', function () {
-        config(['services.google.client_secret' => null]);
+        configureGoogleOAuth(false);
 
         $this->get(route('auth.google.callback'))
             ->assertRedirect(route('login'))
@@ -108,17 +111,22 @@ describe('Google OAuth コントローラ', function () {
         $this->assertGuest();
     });
 
-    it('login view は Google OAuth の設定がそろっているときだけ canGoogleLogin=true を返す', function (?string $redirect, bool $expected) {
-        config(['services.google.redirect' => $redirect]);
+    it('login view は Google OAuth の設定がそろっていれば canGoogleLogin=true を返す', function () {
+        $this->get(route('login'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('auth/login')
+                ->where('canGoogleLogin', true));
+    });
+
+    // .env に変数だけを置いて値を書かないと、null ではなく空文字になる。
+    it('login view は Google OAuth の設定が一つでも欠けていれば canGoogleLogin=false を返す', function (string $key, ?string $value) {
+        config(["services.google.{$key}" => $value]);
 
         $this->get(route('login'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('auth/login')
-                ->where('canGoogleLogin', $expected));
-    })->with([
-        '設定不足' => [null, false],
-        '設定完備' => ['https://example.com/callback', true],
-    ]);
+                ->where('canGoogleLogin', false));
+    })->with(['client_id', 'client_secret', 'redirect'])->with(['null' => [null], '空文字' => ['']]);
 
     it('callback() でログイン状態を保持してログインし fortify.home へリダイレクトする', function () {
         $existingUser = User::factory()->create(['email' => 'test@example.com']);

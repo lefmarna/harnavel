@@ -9,6 +9,7 @@
     "resources/js/hooks/use-clipboard.ts",
     // コマンドやフックから直接起動する。
     "scripts/eval-skill.ts",
+    "scripts/eval-skill/*.spec.ts",
     "scripts/hooks/*.mjs",
   ],
   "project": [

@@ -24,7 +24,7 @@ final class AccountLoginThrottle
 
     public static function reset(string $username): void
     {
-        Cache::forever(self::generationKey(self::normalize($username)), Str::random(16));
+        Cache::forever(self::generationKey(self::normalize($username)), Str::random());
     }
 
     /**

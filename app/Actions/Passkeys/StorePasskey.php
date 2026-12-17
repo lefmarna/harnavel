@@ -6,7 +6,6 @@ namespace App\Actions\Passkeys;
 
 use App\Models\User;
 use App\Services\Account\SessionRevocation;
-use Illuminate\Support\Facades\DB;
 use Laravel\Passkeys\Actions\StorePasskey as BaseStorePasskey;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
@@ -22,11 +21,10 @@ class StorePasskey extends BaseStorePasskey
 
     public function createPasskey(PasskeyUser $user, string $name, CredentialRecord $source): Passkey
     {
-        return DB::transaction(function () use ($user, $name, $source): Passkey {
-            /** @var User $user */
-            $this->sessionRevocation->lockUnrevoked($user);
-
-            return parent::createPasskey($user, $name, $source);
-        });
+        /** @var User $user */
+        return $this->sessionRevocation->whileUnrevoked(
+            $user,
+            fn (): Passkey => parent::createPasskey($user, $name, $source),
+        );
     }
 }

@@ -6,8 +6,9 @@ import { Spinner } from "@/components/ui/spinner";
 import AuthLayout from "@/layouts/auth-layout";
 import { logout } from "@/routes";
 import { send } from "@/routes/verification";
+import type { StatusPageProps } from "@/types";
 
-export default function VerifyEmail({ status }: { status: string | null }) {
+export default function VerifyEmail({ status }: StatusPageProps) {
   return (
     <AuthLayout>
       {status === "verification-link-sent" && (

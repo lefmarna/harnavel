@@ -1,7 +1,8 @@
 import { Hourglass } from "lucide-react";
 
-import ErrorPage, { type ErrorPageProps } from "@/components/error-page";
+import ErrorPage from "@/components/error-page";
+import type { StaticPageProps } from "@/types";
 
-export default function TooManyRequests(props: ErrorPageProps) {
+export default function TooManyRequests(props: StaticPageProps) {
   return <ErrorPage icon={Hourglass} {...props} />;
 }

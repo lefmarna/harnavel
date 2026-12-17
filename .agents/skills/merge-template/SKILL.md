@@ -100,7 +100,8 @@ Special cases:
    against the scaffold, UI-bound E2E tests against the app's screens, and the shared
    Cloudflare/XServer baseline across `.github/workflows/delivery.yml`, `.htaccess`,
    `.htaccess.develop`, `public/.htaccess`, `public/index.php`, and `docs/infrastructure.md`,
-   checking cleanly merged paths too. Regenerate Wayfinder output when its inputs changed.
+   checking cleanly merged paths too. Regenerate Wayfinder output when its inputs changed, and
+   `resources/js/types/page-props.ts` with `mise run page-props` instead of merging it by hand.
 5. List app paths the template once deleted and still omits, then delete each template leftover or
    keep each app-owned path after checking its template history and current consumers:
 

@@ -54,12 +54,13 @@ class ResetUserPassword implements ResetsUserPasswords
 
             if ($revokesExistingCredentials) {
                 $lockedUser->reclaimForEmailOwner();
+            } else {
+                $lockedUser->revokeSessions();
             }
 
             $lockedUser->forceFill([
                 'password' => Hash::make($validated['password']),
             ]);
-            $lockedUser->revokeSessions();
             $this->userRepository->save($lockedUser);
 
             // Fortify はこの後に渡したユーザーを保存し、そのメールでトークンを消す。

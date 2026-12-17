@@ -9,8 +9,9 @@ import { Spinner } from "@/components/ui/spinner";
 import AuthLayout from "@/layouts/auth-layout";
 import { login } from "@/routes";
 import { email } from "@/routes/password";
+import type { StatusPageProps } from "@/types";
 
-export default function ForgotPassword({ status }: { status: string | null }) {
+export default function ForgotPassword({ status }: StatusPageProps) {
   return (
     <AuthLayout>
       {status && (

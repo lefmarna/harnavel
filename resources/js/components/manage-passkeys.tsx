@@ -7,13 +7,9 @@ import PasskeyItem from "@/components/passkey-item";
 import PasskeyRegister from "@/components/passkey-register";
 import TextLink from "@/components/text-link";
 import { notice } from "@/routes/verification";
-import type { Passkey } from "@/types";
+import type { SecurityPageProps } from "@/types";
 
-type Props = {
-  canManagePasskeys: boolean;
-  canRegisterPasskey: boolean;
-  passkeys: Passkey[];
-};
+type Props = Pick<SecurityPageProps, "canManagePasskeys" | "canRegisterPasskey" | "passkeys">;
 
 function EmptyState() {
   return (

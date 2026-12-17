@@ -83,8 +83,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * メールの持ち主が所有を示したとき、先に登録した第三者の資格情報を消す（TADR-0016）。
-     * セッションの失効と保存は呼び出し側で行う。
+     * メールの持ち主が所有を示したとき、先に登録した第三者の資格情報とセッションを無効にする（TADR-0016）。
+     * revokeSessions() と同じく、ロックして読み直した行で呼び、保存は呼び出し側で行う。
      */
     public function reclaimForEmailOwner(): void
     {
@@ -94,6 +94,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'google_id' => null,
         ]);
         $this->passkeys()->delete();
+        $this->revokeSessions();
     }
 
     /**

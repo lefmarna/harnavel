@@ -111,6 +111,15 @@ docker compose exec {{vars.agent_env}} app scripts/run-pest-locked.sh vendor/bin
 """
 raw = true
 
+[tasks."page-props"]
+description = "Regenerate the TypeScript types of Inertia page props from PHP"
+run = '''
+docker compose exec app php -r '
+  require "vendor/autoload.php";
+  file_put_contents("resources/js/types/page-props.ts", Tests\Support\PagePropTypes::generate());
+'
+'''
+
 [tasks.analyse]
 description = "Run static analysis (Larastan/PHPStan)"
 run = "docker compose exec {{vars.agent_env}} app composer analyse"

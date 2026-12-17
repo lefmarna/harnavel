@@ -3,15 +3,12 @@ import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { home } from "@/routes";
-
-export type ErrorPageProps = {
-  seo: { title: string; description: string };
-};
+import type { StaticPageProps } from "@/types";
 
 export default function ErrorPage({
   icon: Icon,
   seo,
-}: ErrorPageProps & {
+}: StaticPageProps & {
   icon: LucideIcon;
 }) {
   return (

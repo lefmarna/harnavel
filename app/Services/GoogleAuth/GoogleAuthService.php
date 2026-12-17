@@ -113,7 +113,6 @@ class GoogleAuthService implements GoogleAuthServiceContract
 
                 if ($revokesExistingCredentials) {
                     $user->reclaimForEmailOwner();
-                    $user->revokeSessions();
                 }
 
                 $user->google_id = $googleId;

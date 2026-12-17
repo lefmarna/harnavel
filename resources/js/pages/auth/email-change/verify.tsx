@@ -1,33 +1,31 @@
 import { Link } from "@inertiajs/react";
 import { Check, Mail, XCircle } from "lucide-react";
 
-import EmailLinkStatus, {
-  EmailLinkConfirmButton,
-  type EmailLinkPageProps,
-} from "@/components/email-link-status";
+import EmailLinkStatus, { EmailLinkConfirmButton } from "@/components/email-link-status";
 import { Button } from "@/components/ui/button";
 import { home } from "@/routes";
 import { edit } from "@/routes/profile";
+import type { EmailLinkPageProps } from "@/types";
 
-export default function EmailChangeVerify({ status, actionUrl, email }: EmailLinkPageProps) {
-  if (status === "confirm") {
+export default function EmailChangeVerify(props: EmailLinkPageProps) {
+  if (props.status === "confirm") {
     return (
       <EmailLinkStatus
-        status={status}
+        status={props.status}
         icon={Mail}
-        message={`メールアドレスを ${email ?? "このメールアドレス"} に変更します。問題なければ、下のボタンを押して完了してください。`}
+        message={`メールアドレスを ${props.email} に変更します。問題なければ、下のボタンを押して完了してください。`}
       >
-        <EmailLinkConfirmButton actionUrl={actionUrl}>
+        <EmailLinkConfirmButton actionUrl={props.actionUrl}>
           メールアドレスを変更する
         </EmailLinkConfirmButton>
       </EmailLinkStatus>
     );
   }
 
-  if (status === "success") {
+  if (props.status === "success") {
     return (
       <EmailLinkStatus
-        status={status}
+        status={props.status}
         icon={Check}
         message="メールアドレスの変更が完了しました。次回からは新しいメールアドレスでログインしてください。"
       >
@@ -40,7 +38,7 @@ export default function EmailChangeVerify({ status, actionUrl, email }: EmailLin
 
   return (
     <EmailLinkStatus
-      status={status}
+      status={props.status}
       icon={XCircle}
       message="メールアドレスを変更できませんでした。リンクが無効か期限切れ、またはこのメールアドレスがすでに使われている可能性があります。プロフィール設定からもう一度お試しください。"
     >

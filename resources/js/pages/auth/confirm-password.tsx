@@ -16,15 +16,13 @@ import { usePasskeyAvailable } from "@/hooks/use-passkey-available";
 import AuthLayout from "@/layouts/auth-layout";
 import { reauthenticate } from "@/routes/auth/google";
 import { store } from "@/routes/password/confirm";
-import type { SharedData } from "@/types";
+import type { ConfirmPasswordPageProps, SharedData } from "@/types";
 
-type Props = {
-  hasPasskeys: boolean;
-  canConfirmWithGoogle: boolean;
-  error: string | null;
-};
-
-export default function ConfirmPassword({ hasPasskeys, canConfirmWithGoogle, error }: Props) {
+export default function ConfirmPassword({
+  hasPasskeys,
+  canConfirmWithGoogle,
+  error,
+}: ConfirmPasswordPageProps) {
   const { auth } = usePage<SharedData>().props;
   const canUsePasskey = usePasskeyAvailable();
   const showPasskey = hasPasskeys && canUsePasskey;

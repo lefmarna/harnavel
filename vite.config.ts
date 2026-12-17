@@ -180,6 +180,7 @@ export default defineConfig(({ mode }) => {
         ".claude/skills/**",
         ".kiro/**/*.md",
         "docs/generated/**/*.md",
+        "resources/js/types/page-props.ts",
         "storage/inertia-devtools/",
       ],
       overrides: [

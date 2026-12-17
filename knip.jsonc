@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "include": ["files", "dependencies", "unlisted"],
+  "entry": [
+    "resources/js/pages/**/*.tsx",
+    // どの派生アプリも使えるように置く共有部品。テンプレート自身が使うとは限らない。
+    "resources/js/components/ui/*.tsx",
+    "resources/js/components/{ad-code,alert-error}.tsx",
+    "resources/js/hooks/use-clipboard.ts",
+    // コマンドやフックから直接起動する。
+    "scripts/eval-skill.ts",
+    "scripts/hooks/*.mjs",
+  ],
+  "project": [
+    "resources/js/**/*.{ts,tsx}",
+    "resources/css/**/*.css",
+    "e2e/**/*.ts",
+    "scripts/**/*.{ts,mjs}",
+  ],
+  // Inertia が読み込む型の拡張先で、pnpm-workspace.yaml が意図して巻き上げている。
+  "ignoreDependencies": ["@inertiajs/core"],
+}

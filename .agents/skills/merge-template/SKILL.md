@@ -17,8 +17,8 @@ merge.
   and the vendored skills in `.claude/skills/` and `.agents/skills/`.
 - **Hybrid** (take template-origin changes, keep app content): `README.md`, `AGENTS.md`,
   `docs/infrastructure.md`, `.htaccess`, `.htaccess.develop`, `delivery.yml`, `mise.toml`,
-  `phpstan.neon.dist`, `renovate.json`, dependency manifests, architecture tests, and other files
-  mixing shared scaffolding with app behavior.
+  `knip.jsonc`, `phpstan.neon.dist`, `renovate.json`, dependency manifests, architecture tests, and
+  other files mixing shared scaffolding with app behavior.
 - **App-owned** (preserve the app): domain behavior, presentation, branding, environment values,
   lockfiles, `GLOSSARY.md`, flat App ADRs with the App ADRs index in `docs/adr/README.md`, and
   app-specific routes or deployment layout.

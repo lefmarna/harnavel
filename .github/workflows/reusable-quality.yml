@@ -132,6 +132,9 @@ jobs:
       - name: Type Check Frontend
         run: pnpm run types:check
 
+      - name: Check Unused Frontend Files and Dependencies
+        run: pnpm run unused:check
+
       # rhysd/actionlint は action.yml を提供しないため、公式 Docker イメージを使う。
       - name: Lint GitHub Actions Workflows
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667

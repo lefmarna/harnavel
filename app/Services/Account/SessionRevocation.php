@@ -27,10 +27,7 @@ class SessionRevocation
         return DB::transaction(fn (): mixed => $mutate($this->lockUnrevoked($user)));
     }
 
-    /**
-     * @deprecated トランザクションの外でも呼べてしまうため、whileUnrevoked() を使う
-     */
-    public function lockUnrevoked(User $user): User
+    private function lockUnrevoked(User $user): User
     {
         /** @var int|string $key */
         $key = $user->getKey();

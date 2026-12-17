@@ -1,4 +1,4 @@
-FROM php:8.5.13-fpm-bookworm AS app
+FROM php:8.5.14-fpm-bookworm AS app
 
 COPY --from=composer/composer:2.11.4-bin /composer /usr/bin/composer
 

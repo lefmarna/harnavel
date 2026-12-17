@@ -43,7 +43,7 @@ Reduce comments, docs, ADRs, and tests to minimal, durable signal according to `
 
 - Directly edit or delete items that are clearly redundant or obsolete (for whole-repo runs, parallel read-only inspection by area works well; verify every candidate directly in source files before editing).
 - When intent, deletion impact, or live environment state (e.g., production DB data) is uncertain, keep the item and record it in the hold list with rationale.
-- Run the repository's relevant quality checks (formatting, lint, static analysis, docs link check, unit/feature tests, `mise run mutate --min=100` for modified `mutates()` classes, and Playwright E2E when touched) and confirm all pass. Report accurately if any check could not run (for example, Docker `app` stopped).
+- Run the repository's relevant quality checks (formatting, lint, static analysis, docs link check, unit/feature tests, `mise run mutate:changed`, and Playwright E2E when touched) and confirm all pass. Report accurately if any check could not run (for example, Docker `app` stopped).
 
 ## Report
 

@@ -38,4 +38,5 @@ parameters:
 
 rules:
     - Tests\Support\PHPStan\LogContextRule
+    - Tests\Support\PHPStan\QueuedMailRule
     - Tests\Support\PHPStan\RepositoryOwnedModelRule

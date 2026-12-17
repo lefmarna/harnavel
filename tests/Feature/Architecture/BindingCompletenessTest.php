@@ -38,4 +38,14 @@ describe('サービスコンテナ登録の実在検証', function () {
                 ->toBeTruthy("{$class} should implement its <Model>RepositoryContract.");
         }
     });
+
+    // 名前がずれたモデルは、RepositoryOwnedModelRule の対象から黙って外れる。
+    it('リポジトリの契約は、同じ名前のモデルの下に置く', function () {
+        foreach (File::glob(app_path('Repositories/*/*RepositoryContract.php')) as $file) {
+            $model = basename(dirname($file));
+
+            expect(class_exists("App\\Models\\{$model}"))->toBeTrue("App\\Models\\{$model} should exist.")
+                ->and(basename($file))->toBe("{$model}RepositoryContract.php");
+        }
+    });
 });

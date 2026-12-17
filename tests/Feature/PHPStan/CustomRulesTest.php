@@ -6,6 +6,7 @@ use PHPStan\Analyser\Error;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\Support\PHPStan\LogContextRule;
+use Tests\Support\PHPStan\QueuedMailRule;
 use Tests\Support\PHPStan\RepositoryOwnedModelRule;
 
 /**
@@ -37,22 +38,51 @@ describe('PHPStan の独自ルール', function () {
         $message = 'User は UserRepositoryContract を通して読み書きする（TADR-0005）。';
 
         expect(phpstanErrors(new RepositoryOwnedModelRule(RuleTestCase::createReflectionProvider()), 'repository-owned-model.php'))->toBe([
-            38 => $message,
-            39 => $message,
-            40 => $message,
-            53 => $message,
+            42 => $message,
+            43 => $message,
+            44 => $message,
+            54 => $message,
+            55 => $message,
+            56 => $message,
+            57 => $message,
+            58 => $message,
+            59 => $message,
+            60 => $message,
+            61 => $message,
+            72 => $message,
         ]);
     });
 
     it('固定の英語メッセージと機微でないコンテキストだけをログに残せる', function () {
         expect(phpstanErrors(new LogContextRule, 'log-context.php'))->toBe([
-            20 => 'ログのメッセージは英語にする（docs/logging-guidelines.md）。',
-            21 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
-            22 => 'ログのコンテキストはキーの決まった配列にする（docs/logging-guidelines.md）。',
-            23 => '機微な値 recipient_email をログに残さない（docs/logging-guidelines.md）。',
-            24 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
-            25 => 'オブジェクト exception をログに渡さない（docs/logging-guidelines.md）。',
-            26 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
+            21 => 'ログのメッセージは英語にする（docs/logging-guidelines.md）。',
+            22 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            23 => 'ログのコンテキストはキーの決まった配列にする（docs/logging-guidelines.md）。',
+            24 => '機微な値 recipient_email をログに残さない（docs/logging-guidelines.md）。',
+            25 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            26 => 'オブジェクト exception をログに渡さない（docs/logging-guidelines.md）。',
+            27 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
+            41 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            42 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
+            43 => 'ログのメッセージは英語にする（docs/logging-guidelines.md）。',
+            44 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            45 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            46 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            47 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            48 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            49 => 'オブジェクト user をログに渡さない（docs/logging-guidelines.md）。',
+        ]);
+    });
+    it('ワーカーを前提にしたメールの送信を報告する', function () {
+        $message = 'キューワーカーがないため、応答の後に送るメールは defer() の中で send() する（docs/infrastructure.md）。';
+
+        expect(phpstanErrors(new QueuedMailRule, 'queued-mail.php'))->toBe([
+            19 => $message,
+            20 => $message,
+            21 => $message,
+            22 => $message,
+            23 => $message,
+            24 => $message,
         ]);
     });
 });

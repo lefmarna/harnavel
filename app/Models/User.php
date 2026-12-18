@@ -28,8 +28,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * DB の既定値と揃え、作成しただけで読み直していないモデルでも世代を比べられるようにする。
-     *
-     * @var array<string, mixed>
      */
     protected $attributes = [
         'session_generation' => 0,

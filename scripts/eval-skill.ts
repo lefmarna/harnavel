@@ -100,7 +100,6 @@ const paths =
 if (!task || !target || !paths.every((each) => fs.existsSync(each)))
   throw new Error(`使い方: eval-skill.ts <対象> <${Object.keys(tasks).join("|")}> [回数]`);
 
-/** 節の見出しに一致すれば次の見出しまでを、それ以外は文字列を含む行を外す。 */
 function without(content: string[], removed: string): string[] {
   const start = content.indexOf(`=== ${removed} ===`);
   if (start === -1) return content.filter((line) => !line.includes(removed));

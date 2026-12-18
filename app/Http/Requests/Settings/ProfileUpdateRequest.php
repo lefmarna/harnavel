@@ -42,9 +42,6 @@ class ProfileUpdateRequest extends FormRequest
         return $this->profileRules($user->id);
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function attributes(): array
     {
         return [

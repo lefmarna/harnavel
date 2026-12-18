@@ -102,11 +102,8 @@ declares carry app-owned constraints.
 `pnpm install --lockfile-only` refreshes the lockfile against the current manifest, and
 `pnpm update --no-save --lockfile-only` refreshes resolutions within declared ranges. A
 range-rewriting update such as `pnpm update --latest` raises shared floors silently and differently
-in every app. Afterwards, confirm the manifest changed only for app-owned packages and the lockfile
-still records each aliased or overridden importer's resolved specifier: pnpm 12.2.1 writes the raw
-manifest range for the inherited `vite@*` override, so the next frozen install fails with
-`ERR_PNPM_OUTDATED_LOCKFILE`; re-run plain `pnpm install --lockfile-only`, keeping the refreshed
-resolutions, then verify with `pnpm install --frozen-lockfile`.
+in every app. Afterwards, confirm the manifest changed only for app-owned packages and verify with
+`pnpm install --frozen-lockfile`.
 
 Widening a drifted shared constraint back to the template string downgrades nothing: the locked
 version still satisfies it, so pnpm rewrites only the importer `specifier` lines.

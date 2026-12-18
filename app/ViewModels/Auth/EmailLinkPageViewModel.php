@@ -11,7 +11,7 @@ final readonly class EmailLinkPageViewModel extends PageViewModel
 {
     /**
      * @param  string  $copyKey  confirm・success・error ごとの title と description を持つ翻訳キー
-     * @param  'success'|'error'|array{actionUrl: string, email: string}  $state  確認を求める画面だけが、実行先とアドレスを持つ
+     * @param  'success'|'error'|array{actionUrl: string, email: string}  $state
      */
     private function __construct(
         private string $copyKey,

@@ -23,7 +23,6 @@ final class FakeUserRepository implements UserRepositoryContract
      * @param  (Closure(string, bool): ?User)|null  $findByGoogleId
      * @param  (Closure(string, bool): ?User)|null  $findByEmail
      * @param  (Closure(User): void)|null  $save
-     * @param  (Closure(User): void)|null  $delete
      */
     public function __construct(
         private readonly ?Closure $find = null,
@@ -31,7 +30,6 @@ final class FakeUserRepository implements UserRepositoryContract
         private readonly ?Closure $findByGoogleId = null,
         private readonly ?Closure $findByEmail = null,
         private readonly ?Closure $save = null,
-        private readonly ?Closure $delete = null,
     ) {}
 
     public function find(string|int $id, bool $lock = false): ?User
@@ -61,7 +59,7 @@ final class FakeUserRepository implements UserRepositoryContract
 
     public function delete(User $user): void
     {
-        ($this->delete ?? $this->missing(__FUNCTION__))($user);
+        $this->missing(__FUNCTION__);
     }
 
     private function missing(string $method): never

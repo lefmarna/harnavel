@@ -30,7 +30,7 @@ The **[user guide (Wiki)](https://github.com/lefmarna/harnavel/wiki/Harnavel-Gui
 
 ## Quick start
 
-You need Docker Compose and `mise`. Worktrees are created with Orca; plain `git worktree` works too.
+You need Docker Compose, `mise`, and `rsync` (used by deploy tests). Worktrees are created with Orca; plain `git worktree` works too.
 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git

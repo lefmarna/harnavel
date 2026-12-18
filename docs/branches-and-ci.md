@@ -19,6 +19,9 @@ guards against mistakes, not collaborators, who could push to `develop` directly
 A release pull request whose merge result has the same tree as `develop` skips `quality`, because
 `delivery` already verified that tree before deploying `develop`.
 
+A failed `delivery` started by a bot keeps one issue per branch, since no one else is notified.
+Rerun or fix the delivery rather than closing the issue: the next successful deployment closes it.
+
 ## Mutation testing and releases
 
 Mutation testing never gates a deployment, and a full run grows with the codebase. It runs on pull

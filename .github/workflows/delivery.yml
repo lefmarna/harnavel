@@ -358,13 +358,26 @@ jobs:
             return 1
           }
 
+          # 一度の無応答で配備を止めないよう、応答がなければやり直し、最後の試行の出力だけを返す。
+          request() {
+            local output
+            for attempt in 1 2 3; do
+              if output=$(curl --silent --show-error --connect-timeout 5 --max-time 10 "$@"); then
+                break
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                sleep 5
+              fi
+            done
+            printf '%s' "$output"
+          }
+
           fetch() {
-            curl --silent --show-error --connect-timeout 5 --max-time 10 --write-out ' %{http_code}' "$@" || :
+            request --write-out ' %{http_code}' "$@"
           }
 
           redirect() {
-            curl --silent --show-error --connect-timeout 5 --max-time 10 \
-              --output /dev/null --write-out '%{redirect_url}' "$1" || :
+            request --output /dev/null --write-out '%{redirect_url}' "$1"
           }
 
           mkdir -p "$RUNNER_TEMP/$dir/public"
@@ -601,10 +614,40 @@ jobs:
       issues: write
 
     steps:
-      - name: Open an issue for the failed delivery
+      # 再実行の失敗も、同じブランチの開いている Issue に積む。
+      - name: Report the failed delivery
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
-            --title "delivery failed on $GITHUB_REF_NAME" --body "$RUN_URL"
+          title="delivery failed on $GITHUB_REF_NAME"
+          numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
+          number=${numbers%%$'\n'*}
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --title "$title" --body "$RUN_URL"
+          fi
+
+  close-failure-issues:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: Close the branch's failed-delivery issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="delivery failed on $GITHUB_REF_NAME"
+          numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
+          for number in $numbers; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Delivered by $RUN_URL"
+          done

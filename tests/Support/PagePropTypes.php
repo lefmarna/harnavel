@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use LogicException;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprIntegerNode;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprStringNode;
 use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
@@ -22,6 +23,7 @@ use PHPStan\PhpDocParser\Parser\TypeParser;
 use PHPStan\PhpDocParser\ParserConfig;
 use ReflectionClass;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\SplFileInfo;
 
 /**
  * PHPStan が確かめた @return の形から、画面が受け取る props の TypeScript 型を作る（TADR-0005）。
@@ -33,12 +35,13 @@ final class PagePropTypes
         $root = dirname(__DIR__, 2);
         $types = ['SharedProps' => self::ofMethod(HandleInertiaRequests::class, 'sharedProps')];
 
-        foreach (Finder::create()->files()->in("{$root}/app/ViewModels")->name('*ViewModel.php')->sortByName() as $file) {
-            /** @var class-string $class */
-            $class = 'App\\ViewModels\\'.strtr($file->getRelativePathname(), ['/' => '\\', '.php' => '']);
+        $paths = array_map(
+            fn (SplFileInfo $file): string => $file->getRelativePathname(),
+            iterator_to_array(Finder::create()->files()->in("{$root}/app/ViewModels")->name('*ViewModel.php')->sortByName(), false),
+        );
 
-            $types[$file->getBasename('ViewModel.php').'Props'] = self::ofMethod($class, 'toInertiaProperties')
-                ?? self::ofMethod($class, 'toArray');
+        foreach (self::names($paths) as $name => $class) {
+            $types[$name] = self::ofMethod($class, 'toInertiaProperties') ?? self::ofMethod($class, 'toArray');
         }
 
         $source = "// PHP の @return から作る。手で直さず、`mise run page-props` で作り直す。\n";
@@ -48,6 +51,29 @@ final class PagePropTypes
         }
 
         return $source;
+    }
+
+    /**
+     * @param  list<string>  $paths  app/ViewModels からの相対パス
+     * @return array<string, class-string> 型の名前 => クラス
+     */
+    public static function names(array $paths): array
+    {
+        $names = [];
+
+        foreach ($paths as $path) {
+            $name = basename($path, 'ViewModel.php').'Props';
+            /** @var class-string $class */
+            $class = 'App\\ViewModels\\'.strtr($path, ['/' => '\\', '.php' => '']);
+
+            if (isset($names[$name])) {
+                throw new LogicException("{$names[$name]} と {$class} が、どちらも {$name} になります。どちらかの名前を変えてください。");
+            }
+
+            $names[$name] = $class;
+        }
+
+        return $names;
     }
 
     /**

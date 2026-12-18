@@ -11,6 +11,12 @@ describe('ページの props の型', function () {
             ->toBe(PagePropTypes::generate(), 'PHP の @return と異なります。`mise run page-props` で作り直してください。');
     });
 
+    // 型の名前はクラス名だけから作るので、フォルダが違っても名前が同じなら片方の型が黙って消える。
+    it('同じ型の名前になる ViewModel が二つあれば、作らずに止める', function () {
+        expect(fn () => PagePropTypes::names(['ProfileViewModel.php', 'Settings/ProfileViewModel.php']))
+            ->toThrow(LogicException::class, 'App\\ViewModels\\ProfileViewModel と App\\ViewModels\\Settings\\ProfileViewModel');
+    });
+
     it('JSON になった後の形に読み替える', function (string $phpDoc, ?string $typeScript) {
         expect(PagePropTypes::fromReturnTag("/** @return {$phpDoc} */"))->toBe($typeScript);
     })->with([

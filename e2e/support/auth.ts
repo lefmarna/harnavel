@@ -1,7 +1,7 @@
-import type { Page } from "@playwright/test";
+// fixtures を経由すると、fixtures からこのファイルを使う派生アプリで循環参照になる。
+import { expect, type Page } from "@playwright/test";
 
 import type { UserCredentials } from "./artisan";
-import { expect } from "./fixtures";
 
 // ログイン後の遷移先は config('fortify.home')、PROTECTED_PATH はログインが必要な画面の代表。
 // 派生アプリはここの値だけ差し替える。

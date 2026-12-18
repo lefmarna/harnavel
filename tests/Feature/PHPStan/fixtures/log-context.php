@@ -27,9 +27,6 @@ function logging(User $user, Throwable $e, array $context, bool $failed): void
     Log::warning('Delivery failed.', ['reason' => $e->getMessage()]);
 }
 
-/**
- * ファサードのレベル別メソッドのほかにも、ログへ書く道はある。
- */
 function otherWaysToLog(User $user, Throwable $e, LoggerInterface $logger, ?LoggerInterface $nullable): void
 {
     Log::channel('daily')->info('Account was deleted.', ['user_id' => $user->getKey()]);

@@ -48,6 +48,7 @@ renovate.json
 .mcp.json
 boost.json
 components.json
+knip.jsonc
 phpstan.neon.dist
 pint.json
 .deployignore

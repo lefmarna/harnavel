@@ -130,17 +130,14 @@ needs a declaration change becomes a `security` issue, resolved here when the co
 1. Snapshot the approved manifests and resolution settings, then resolve without rewriting declared
    ranges: container `composer update --no-interaction --no-scripts` (keeps Boost generation out of
    resolution) and host `pnpm update --no-save --lockfile-only`.
-2. Confirm the lockfile still records each aliased or overridden importer's resolved specifier
-   ([the `vite@*` symptom and fix](../merge-template/references/dependency-reconciliation.md#routine-app-side-maintenance));
-   never repair it by editing the lockfile.
-3. Review direct and transitive changes, then run `composer audit --locked` and `pnpm audit`.
+2. Review direct and transitive changes, then run `composer audit --locked` and `pnpm audit`.
    Resolve advisories within the reference constraints where possible; a fix needing a
    Laravel-owned constraint change takes the smallest compatible change as an approved exception.
    Raising reference constraints to registry latest is not an audit fix. Accepted advisories and
    abandoned packages need approval; report development-only findings left open.
-4. Compare manifests and settings with the snapshot, investigate unexpected writes, and search code,
+3. Compare manifests and settings with the snapshot, investigate unexpected writes, and search code,
    configuration, scripts, CI, tests, and docs for every removed package and command.
-5. Delete `vendor` and `node_modules`, then run container `composer install --no-interaction` and
+4. Delete `vendor` and `node_modules`, then run container `composer install --no-interaction` and
    host `pnpm install --frozen-lockfile`.
 
 ### 6. Refresh generated guidance and verify

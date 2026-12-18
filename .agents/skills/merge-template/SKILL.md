@@ -54,17 +54,16 @@ Special cases:
   weaken shared protections. Take the template's Cloudflare/XServer baseline hunk by hunk
   ([TADR-0019](../../../docs/adr/template/0019-cloudflare-in-front-of-xserver.md),
   [docs/infrastructure.md](../../../docs/infrastructure.md)) across `delivery.yml`, `.htaccess*`,
-  `public/.htaccess`, and `public/index.php`, removing legacy Basic auth (`.htpasswd`) or
-  middleware-based IP/secret handling. Because `delivery.yml` checks neither the ACME path nor
-  non-canonical hosts, whenever a merge touches Cloudflare/delivery config, report as required
-  follow-ups: (1) before deploy when Access is enabled, anonymous requests to `/`, `/up`, and a
-  static file redirect to Access login on every Transform Rule host while Zero Trust has only the
-  `/.well-known/acme-challenge/*` Bypass (`Include Everyone`) exception active; and (2) after deploy
-  on every environment host, an unauthenticated `http://` request to a
+  `public/.htaccess`, `public/index.php`, and `docs/infrastructure.md`, removing legacy Basic auth
+  (`.htpasswd`) or middleware-based IP/secret handling. Because `delivery.yml` checks neither the
+  ACME path nor non-canonical hosts, whenever a merge touches Cloudflare/delivery config, report as
+  required follow-ups: (1) before deploy when Access is enabled, anonymous requests to `/`, `/up`,
+  and a static file redirect to Access login on every Transform Rule host while Zero Trust has only
+  the `/.well-known/acme-challenge/*` Bypass (`Include Everyone`) exception active; and (2) after
+  deploy on every environment host, an unauthenticated `http://` request to a
   `/.well-known/acme-challenge/` probe file returns its expected body under the new `.htaccess` and
-  WAF rules. Keep
-  `parseModelCastsMethod: true` with the app's PHPStan paths and ignores, and the app's `mutates()`
-  selections under the shared 100% score.
+  WAF rules. Keep `parseModelCastsMethod: true` with the app's PHPStan paths and ignores, and the
+  app's `mutates()` selections under the shared 100% score.
 - **E2E**: keep the app's dedicated E2E database; deleted E2E-only environment files and HTTP helper
   routes stay deleted. `e2e/global-setup.ts` stays shared; an app needing process setup points
   Playwright at an app-owned wrapper that calls its default export.
@@ -97,10 +96,9 @@ Special cases:
    classify each hunk as shared, hybrid, or app-owned, and remove dead code the resolution leaves.
 4. Reconcile dependency inputs and required shared fixes per the dependency reference, README
    against the scaffold, UI-bound E2E tests against the app's screens, and the shared
-   Cloudflare/XServer baseline across `.github/workflows/delivery.yml`, `.htaccess`,
-   `.htaccess.develop`, `public/.htaccess`, `public/index.php`, and `docs/infrastructure.md`,
-   checking cleanly merged paths too. Regenerate Wayfinder output when its inputs changed, and
-   `resources/js/types/page-props.ts` with `mise run page-props` instead of merging it by hand.
+   Cloudflare/XServer baseline per the Ownership rules, checking cleanly merged paths too.
+   Regenerate Wayfinder output when its inputs changed, and `resources/js/types/page-props.ts` with
+   `mise run page-props` instead of merging it by hand.
 5. Run `node .agents/skills/merge-template/scripts/check-merge.mjs <remote>/<branch>` from the
    repository root, which also covers cleanly merged files, and repeat it until only deliberate
    entries remain:

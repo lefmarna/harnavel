@@ -24,11 +24,8 @@ describe('DynamicPageViewModel', function () {
         $response
             ->assertOk()
             ->assertInertia(
-                fn ($page) => assertInertiaShape($page, 'dashboard', [
-                    'items',
-                    'seo.title',
-                    'seo.description',
-                ])
+                fn ($page) => $page
+                    ->component('dashboard')
                     ->where('items.0.name', 'alpha')
                     ->where('items.1.name', 'beta')
                     ->where('seo.title', 'テストページ')
@@ -52,10 +49,10 @@ describe('DynamicPageViewModel', function () {
         $response
             ->assertOk()
             ->assertInertia(
-                fn ($page) => assertInertiaShape($page, 'dashboard', [
-                    'seo.title',
-                    'seo.robots',
-                ])
+                fn ($page) => $page
+                    ->component('dashboard')
+                    ->where('seo.title', '非公開ページ')
+                    ->where('seo.description', '検索対象外のページ。')
                     ->where('seo.robots', 'noindex, nofollow')
             );
     });

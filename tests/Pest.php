@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
-use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /*
@@ -55,20 +54,6 @@ uses()
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-/**
- * @param  list<string>  $keys
- */
-function assertInertiaShape(AssertableInertia $page, string $component, array $keys): AssertableInertia
-{
-    $page->component($component);
-
-    foreach ($keys as $key) {
-        $page->has($key);
-    }
-
-    return $page;
-}
 
 function testingUniqueConstraintViolation(): UniqueConstraintViolationException
 {

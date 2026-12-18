@@ -86,7 +86,6 @@ class GoogleAuthController extends Controller
                 ->with('error', __('auth.google.failed'));
         }
 
-        /** @var array<string, mixed> $rawData */
         $rawData = $googleUser->getRaw();
         $emailVerified = filter_var($rawData['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
 

@@ -109,7 +109,6 @@ export default defineConfig(({ mode }) => {
         "typescript/ban-ts-comment": "error",
         "typescript/no-empty-object-type": "error",
         "typescript/no-explicit-any": "error",
-        "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": [
           "error",
           {

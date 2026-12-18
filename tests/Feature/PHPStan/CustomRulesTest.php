@@ -62,15 +62,15 @@ describe('PHPStan の独自ルール', function () {
             25 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
             26 => 'オブジェクト exception をログに渡さない（docs/logging-guidelines.md）。',
             27 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
-            41 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
-            42 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
-            43 => 'ログのメッセージは英語にする（docs/logging-guidelines.md）。',
+            38 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            39 => '例外のメッセージをログに残さない（docs/logging-guidelines.md）。',
+            40 => 'ログのメッセージは英語にする（docs/logging-guidelines.md）。',
+            41 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            42 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
+            43 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
             44 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
-            45 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
-            46 => 'ログのメッセージは固定の文字列にし、値はコンテキストで渡す（docs/logging-guidelines.md）。',
-            47 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
-            48 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
-            49 => 'オブジェクト user をログに渡さない（docs/logging-guidelines.md）。',
+            45 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
+            46 => 'オブジェクト user をログに渡さない（docs/logging-guidelines.md）。',
         ]);
     });
     it('ワーカーを前提にしたメールの送信を報告する', function () {

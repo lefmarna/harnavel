@@ -1,14 +1,12 @@
 # CircleCI
 
-A repository opts in to running pull request E2E and mutation testing on CircleCI
-([TADR-0015](adr/template/0015-circleci-pull-request-checks.md)) by setting the `E2E_RECORD_BUCKET`
-Actions variable. When no readable E2E record exists for the tree, including while CircleCI is out
-of credits or still running, `delivery` runs lint, Pest, and E2E itself, so merge after the CircleCI
-check passes.
+CircleCI can run pull request E2E and mutation testing
+([TADR-0015](adr/template/0015-circleci-pull-request-checks.md)). See
+[how delivery reuses builds](branches-and-ci.md#how-delivery-avoids-retesting) for when to merge.
 
 Grants are per repository and limited to its prefix: a pull request can rewrite the record path in
 `.circleci/config.yml`, so a bucket-wide grant would let a collaborator on one repository forge
-records for another. Like build artifacts, records guard against mistakes, not collaborators.
+records for another.
 
 ## Mutation testing
 
@@ -88,8 +86,8 @@ echo "GCP_WORKLOAD_IDENTITY_PROVIDER=$POOLS/github/providers/github"
    three triggers: **Non-draft PR opened**, **Pushes to open non-draft PRs**, and **PR marked ready
    for review**. Remove **All pushes**, and enable **Auto-cancel redundant workflows** under
    **Project Settings** > **Advanced**.
-3. Set the Actions variables last, because they switch pull request E2E and mutation testing to
-   CircleCI:
+3. Set the Actions variables last. `E2E_RECORD_BUCKET` switches pull request E2E and mutation
+   testing to CircleCI.
 
    ```bash
    gh variable set E2E_RECORD_BUCKET --body <bucket>

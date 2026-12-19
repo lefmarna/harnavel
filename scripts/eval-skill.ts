@@ -4,7 +4,7 @@
 //
 //   node scripts/eval-skill.ts <対象> <課題> [回数]
 //
-// 対象はスキル名か、<ファイル>#<節名または文字列>（例: "docs/generated/boost.md#pest/core rules"、
+// 対象はスキル名か、<ファイル>#<節名または文字列>（例: "docs/generated/boost.md#tests rules"、
 // "AGENTS.md#logging-guidelines"）。節名ならその節を、文字列ならそれを含む行を外して比べる。
 // 結果は eval-skill/results.jsonl へ追記するので、コミットして残す。
 //

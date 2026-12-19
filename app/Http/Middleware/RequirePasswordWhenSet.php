@@ -6,7 +6,6 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use Illuminate\Auth\Middleware\RequirePassword;
-use Illuminate\Http\Request;
 
 /**
  * 資格情報を1つも持たないユーザーは、素の RequirePassword では最初の資格情報を登録する画面に
@@ -15,11 +14,8 @@ use Illuminate\Http\Request;
 final class RequirePasswordWhenSet extends RequirePassword
 {
     /**
-     * 親の宣言どおり int|null で受け、そのまま渡す。Laravel の handle() は string|int|null だが、
-     * 広げてキャストで詰めると数値文字列の比較が実行時等価になり、殺せないミュータントが残る。
-     *
-     * @param  Request  $request
-     * @param  int|null  $passwordTimeoutSeconds
+     * 親の handle() は数値文字列も受けるが、ここで int にキャストしても比較結果は変わらず、
+     * キャストを除いた等価なミュータントが残る。
      */
     protected function shouldConfirmPassword($request, $passwordTimeoutSeconds = null): bool
     {

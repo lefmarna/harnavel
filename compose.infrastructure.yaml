@@ -1,5 +1,4 @@
-# 同じアプリの全 Worktree が使う。通常の down / destroy からは削除しない。
-# どの Worktree から操作しても主 Worktree をプロジェクトディレクトリにするため、相対パスは主 Worktree を指す。
+# 全 Worktree が共有するため、個々の Worktree の削除時もサービスは残す。相対パスは主 Worktree が基準。
 services:
   mariadb:
     image: mariadb:10.11

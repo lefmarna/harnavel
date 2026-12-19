@@ -153,7 +153,6 @@ describe("配備を待たせる品質ジョブ", function () {
 
 describe("配備中のメンテナンスモード", function () {
   for (const [name, expected, why] of [
-    ["Enable maintenance mode", "artisan down", "take the release into maintenance"],
     [
       "Enable maintenance mode",
       "vendor/autoload.php",

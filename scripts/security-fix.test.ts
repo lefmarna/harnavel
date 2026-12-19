@@ -71,7 +71,7 @@ const { spawnSync } = require("child_process");
 const args = process.argv.slice(2);
 const fixture = JSON.parse(fs.readFileSync(process.env.FIXTURE, "utf8"));
 if (args[0] === "workflow" && args[1] === "run") {
-  fs.appendFileSync(process.env.CALLS, JSON.stringify({ workflow: args[2], ref: args[args.indexOf("--ref") + 1], args }) + "\\n");
+  fs.appendFileSync(process.env.CALLS, JSON.stringify({ workflow: args[2], ref: args[args.indexOf("--ref") + 1] }) + "\\n");
   process.exit(0);
 }
 if (args[0] !== "api") process.exit(1);

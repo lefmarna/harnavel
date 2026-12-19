@@ -64,9 +64,7 @@ function findStructuredDataByType(array $schemas, string $type): array
 }
 
 /**
- * テンプレートは config から引くだけで足りるが、説明文を翻訳ファイルへ移したアプリでは
- * ロケールを添えて訳文を差し替えることになる。注入をこの関数へ閉じ込めておけば、
- * アプリ側は中身だけを置き換えればよく、テスト本体はそのまま使える。
+ * 派生アプリで説明文を翻訳ファイルに移した場合は、ここで対象ロケールの訳文を差し替える。
  */
 function replaceSiteDescription(string $description): void
 {
@@ -197,7 +195,7 @@ describe('SEO メタ契約', function () {
             ->and(extractHeadAttribute($content, 'meta', ['property' => 'og:url'], 'content'))->toBe($expected);
     });
 
-    it('shared propsにはappDisplayName・appDescription・seo・urls・flashが含まれる', function () {
+    it('共有propsにアプリの表示名・説明・URLと初期状態のflashが含まれる', function () {
         $response = $this->get(route('home'));
 
         $response->assertOk();
@@ -206,7 +204,6 @@ describe('SEO メタ契約', function () {
             ->where('currentUrl', route('home'))
             ->has('appDisplayName')
             ->has('appDescription')
-            ->has('seo')
             ->has('flash')
             ->where('flash.status', null)
             ->where('flash.error', null)

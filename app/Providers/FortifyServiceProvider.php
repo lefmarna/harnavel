@@ -55,7 +55,7 @@ class FortifyServiceProvider extends ServiceProvider
             fn (): SuccessfulPasswordResetLinkRequestResponse => new SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT),
         );
 
-        // Fortify はセッションを作り直してから応答を作るので、履歴を消す指示は次の画面まで残る。
+        // セッション破棄後に LogoutResponse が解決されるため、履歴を消す指示が次の画面まで残る。
         $this->app->bind(LogoutResponse::class, function (): FortifyLogoutResponse {
             Inertia::clearHistory();
 

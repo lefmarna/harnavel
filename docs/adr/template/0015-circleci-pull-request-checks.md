@@ -6,11 +6,10 @@ CircleCI's free plan while lint, Pest, builds, and deployments stay on GitHub Ac
 chosen over Cloud Build because its free plan stops instead of billing when credits run out, skips
 draft pull requests natively, and keeps setup short with service containers.
 
-Because GitHub Free cannot require checks on private repositories, `delivery` remains the only gate
-and trusts CircleCI E2E only via a tree-keyed record in Cloud Storage written and read with OIDC
-through Workload Identity Federation (avoiding CircleCI's full-account API token). An unproven tree
-falls back to E2E on GitHub Actions so exhausted credits never block deployment.
+GitHub Free cannot require checks on private repositories, so
+[`delivery`](../../branches-and-ci.md#how-delivery-avoids-retesting) verifies E2E by Git tree.
+Cloud Storage records with OIDC through Workload Identity Federation avoid a full-account CircleCI
+API token at the cost of maintaining CircleCI and a billing-linked Google Cloud project.
 
-Trade-offs: E2E and deployed assets come from separate builds of the same tree; CircleCI and a
-billing-linked Google Cloud project add maintenance; and base drift after a PR check forces
-`delivery` to rerun everything on GitHub Actions.
+E2E and deployed assets can come from separate builds of the same tree. A changed base or exhausted
+CircleCI credits can force a full GitHub Actions run, keeping deployment possible in either case.

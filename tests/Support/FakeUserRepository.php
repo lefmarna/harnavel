@@ -11,9 +11,7 @@ use Closure;
 use Illuminate\Support\Collection;
 
 /**
- * 呼ばれる経路だけをクロージャで差し込むリポジトリのフェイク。
- * 差し込まなかったメソッドは BadMethodCallException で落ちるため、
- * そのテストが通す経路がコンストラクタの引数名に現れる。
+ * 想定外の呼び出しを見逃さないよう、テストで通す経路だけを差し込む。
  */
 final class FakeUserRepository implements UserRepositoryContract
 {

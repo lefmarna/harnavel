@@ -365,7 +365,10 @@ test("ログイン画面に戻った後の手動認証を、前の画面の自�
     PublicKeyCredential.isConditionalMediationAvailable = async () => true;
     navigator.credentials.get = (options) => {
       if (options?.mediation !== "conditional") {
-        document.documentElement.setAttribute("data-manual-started", "");
+        document.documentElement.setAttribute("data-manual-active", "");
+        options?.signal?.addEventListener("abort", () =>
+          document.documentElement.removeAttribute("data-manual-active"),
+        );
         void (
           window as unknown as { releaseOldAutofill: () => Promise<void> }
         ).releaseOldAutofill();
@@ -405,10 +408,11 @@ test("ログイン画面に戻った後の手動認証を、前の画面の自�
   releaseOld();
   await Promise.all(oldResponses);
 
-  await expect(page.locator("html[data-manual-started]")).toBeAttached();
+  const manual = page.locator("html[data-manual-active]");
+  await expect(manual).toBeAttached();
   // 前の画面の自動入力は、応答から間を置かずに ceremony を始める。
   await page.waitForTimeout(500);
-  await expect(page.getByText("Authentication ceremony was sent an abort signal")).toBeHidden();
+  await expect(manual).toBeAttached();
 });
 
 test("ログイン画面の自動入力が残っていても、パスキーで本人確認できる", async ({

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware(['auth'])->group(function () {
-    // 転送が要るのは画面を開くときだけ。Route::redirect は全メソッドを受け、Wayfinder の型にない QUERY まで生成されてしまう。
+    // Route::redirect は全メソッドを受け付けるため、画面を開くときだけ転送する。
     Route::get('settings', fn () => redirect()->route('profile.edit'));
 
     // メールアドレスを書き換えられると、再設定メール経由でアカウントを奪われるため本人確認を求める。

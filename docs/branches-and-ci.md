@@ -3,18 +3,19 @@
 `main` is Production and `develop` is the Develop environment for the next release. Each Worktree
 branches from `develop` (or `main` in apps without `develop`) and merges through a pull request.
 Push freely and open a draft pull request early: checks start when it is marked ready and rerun on
-each later push, while Vite+ commit hooks cover the gap locally. Repositories connected to
-[CircleCI](circleci.md) run pull request E2E and mutation testing there.
+each later push, while Vite+ commit hooks cover the gap locally.
 
 ## How delivery avoids retesting
 
-GitHub Free cannot enforce required checks on private repositories, so pull request checks are
-advisory and `delivery` is the only gate before a deployment. Parallel Worktrees move `develop`
-between a pull request's run and its merge, and every merge method rewrites the SHA, so what carries
-over is the tree: a successful run uploads the assets it tested under its tree's name, and
-`delivery` deploys that build without retesting when the pushed commit has the same tree. Because
-any branch can upload an artifact under any name, `delivery` also checks which run produced it. This
-guards against mistakes, not collaborators, who could push to `develop` directly anyway.
+Pull request checks are advisory. Only `delivery` gates deployment
+([TADR-0015](adr/template/0015-circleci-pull-request-checks.md)). Merging changes the commit SHA,
+and other Worktrees can move the base before the merge. To reuse a build, `delivery` matches the
+pushed Git tree and checks the producing run because any branch can choose any artifact name.
+
+For builds that skipped E2E on GitHub Actions, `delivery` also needs a readable
+[CircleCI](circleci.md) E2E record for that tree. Both checks assume trusted collaborators who
+can already push to `develop`. Wait for CircleCI before merging to avoid a full quality run on
+GitHub Actions. The deployment audit runs even when the build is reused.
 
 A release pull request whose merge result has the same tree as `develop` skips `quality`, because
 `delivery` already verified that tree before deploying `develop`.
@@ -35,11 +36,10 @@ every push to `develop`, and never enable automatic head-branch deletion, which 
 Mend Renovate Community Cloud opens routine update pull requests. Composer and npm updates that
 would rewrite a declaration wait on the Dependency Dashboard, because shared constraints belong to
 `update-laravel-packages`. GitHub Free cannot auto-merge in private repositories, so Renovate
-merges a pull request itself once every reported check passes; a check that never starts, such as a
-missing CircleCI E2E run, does not hold the merge, and `delivery` still requires the E2E proof or
-reruns it. Apps with `develop` add `"baseBranchPatterns": ["develop"]`, so updates reach Production
-through the release pull request. Renovate reads its configuration from the default branch, so an
-app's change to it takes effect at release.
+merges a pull request itself once every reported check passes. A check that never starts, such as a
+missing CircleCI E2E run, does not hold the merge. Apps with `develop` add
+`"baseBranchPatterns": ["develop"]`, so updates reach Production through the release pull request.
+Renovate reads its configuration from the default branch, so changes take effect at release.
 
 Lock file maintenance refreshes indirect dependencies only when approved, because it skips the
 release-age wait and moves 0.x packages within their ranges. pnpm keeps its default one-day release

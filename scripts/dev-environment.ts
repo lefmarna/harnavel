@@ -113,7 +113,7 @@ function writeEnv(values: Record<string, string>): void {
   };
   const entries = Object.entries(values).sort(([a], [b]) => exampleIndex(a) - exampleIndex(b));
   for (const [key, value] of entries) {
-    // $ と \ は二重引用符内で展開されるため書かない。空白を含むパスだけ二重引用符で囲む。
+    // $ と \ は二重引用符内で展開されるため書かない。
     if (/[$"\\\r\n]/.test(value)) throw new Error(`${key} に書き込めない文字が含まれています。`);
     const line = /^[A-Za-z0-9_.:/-]*$/.test(value) ? `${key}=${value}` : `${key}="${value}"`;
     const current = lines.findIndex((item) => envKey(item) === key);

@@ -81,9 +81,6 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
-      - name: Prepare mutation directory
-        run: mkdir -p vendor/pestphp/pest-plugin-mutate/.temp/mutations
-
       - name: Run mutation testing
         run: scripts/ci/run-mutation-shard.sh ${{ matrix.shard }} ${{ strategy.job-total }}
         env:

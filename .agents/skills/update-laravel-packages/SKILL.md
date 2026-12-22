@@ -147,6 +147,13 @@ needs a declaration change becomes a `security` issue, resolved here when the co
 - Run the affected narrow checks, then `mise run verify:backend`, `pnpm format:check`,
   `pnpm lint:check`, `pnpm types:check`, `pnpm unused:check`, `pnpm test:unit`,
   `pnpm lint:docs`, and `pnpm test:e2e --reporter=dot`.
+- When PHPStan, Larastan, Pest, or the Docker setup changed, drill the local gates, since a gate
+  that stops noticing still passes. From the host, make each change alone, confirm the command
+  exits 1, and revert it:
+  - add an `app/` class whose method returns the wrong type: `mise run analyse`;
+  - drop `password.confirm` from `routes/settings.php`:
+    `docker compose exec -T app scripts/run-pest-locked.sh vendor/bin/pest --tia`;
+  - change only the `@return` of a page's ViewModel: the same command with `--group=conventions`.
 - After approval, commit the toolchain, manifests, lockfiles, and Boost resources alone, without
   skeleton synchronization. If Boost changed a skill or guideline, then propose measuring it with
   `scripts/eval-skill.ts`, which evaluates `HEAD` and spends agent usage, so it needs approval.

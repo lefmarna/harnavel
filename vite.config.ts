@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => {
       categories: {
         correctness: "error",
       },
-      plugins: ["import", "jsx-a11y", "typescript", "unicorn", "oxc", "react"],
+      plugins: ["import", "jsx-a11y", "typescript", "unicorn", "oxc", "react", "vitest"],
       options: {
         reportUnusedDisableDirectives: "error",
       },
@@ -104,6 +104,7 @@ export default defineConfig(({ mode }) => {
         "jsx-a11y/no-redundant-roles": "off",
         "jsx-a11y/prefer-tag-over-role": "off",
         "jsx-a11y/tabindex-no-positive": "off",
+        "react/no-danger": "error",
         "react/rules-of-hooks": "error",
         "react/capitalized-calls": "warn",
         "typescript/ban-ts-comment": "error",
@@ -125,6 +126,8 @@ export default defineConfig(({ mode }) => {
         "typescript/no-unsafe-return": "error",
         "typescript/switch-exhaustiveness-check": "error",
         "typescript/no-useless-default-assignment": "off",
+        // ループで題名を変数から渡すテストにも反応するため、外す。
+        "vitest/valid-title": "off",
       },
       overrides: [
         {

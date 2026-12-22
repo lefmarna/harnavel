@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\PHPStan;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
@@ -17,6 +19,8 @@ use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\TypeCombinator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -108,8 +112,14 @@ final class LogContextRule implements Rule
 
         $nodes = new NodeFinder;
 
-        foreach ($nodes->findInstanceOf($context, PropertyFetch::class) as $property) {
-            if ($property->name instanceof Identifier && preg_match(self::SENSITIVE, $property->name->name) === 1) {
+        $properties = [
+            ...$nodes->findInstanceOf($context, PropertyFetch::class),
+            ...$nodes->findInstanceOf($context, NullsafePropertyFetch::class),
+        ];
+
+        foreach ($properties as $property) {
+            if ($property->name instanceof Identifier
+                && (preg_match(self::SENSITIVE, $property->name->name) === 1 || $this->isPersonalName($property, $scope))) {
                 $errors[] = "機微な値 {$property->name->name} をログに残さない";
             }
         }
@@ -121,5 +131,17 @@ final class LogContextRule implements Rule
         }
 
         return $errors;
+    }
+
+    /**
+     * 役割や商品にも name はあるので、ログインする利用者の name だけを氏名とみなす。
+     */
+    private function isPersonalName(PropertyFetch|NullsafePropertyFetch $property, Scope $scope): bool
+    {
+        return $property->name instanceof Identifier
+            && $property->name->name === 'name'
+            && new ObjectType(Authenticatable::class)
+                ->isSuperTypeOf(TypeCombinator::removeNull($scope->getType($property->var)))
+                ->yes();
     }
 }

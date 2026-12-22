@@ -33,6 +33,19 @@ uses()
     })
     ->in('Feature');
 
+// コードベース全体を走査するテスト。--tia は migration の追加や PHPDoc だけの変更からこれらを選べないので、停止前の
+// フックが毎回すべて走らせる。
+pest()->group('conventions')->in(
+    'Feature/Architecture',
+    'Feature/Console/ScheduleTest.php',
+    'Feature/Database/Year2038Test.php',
+    'Feature/Security/RouteProtectionTest.php',
+    'Feature/ViewModels/PagePropTypesTest.php',
+);
+
+// 別のプロセスで動くスクリプトの変更は、--tia が影響を追えない。
+pest()->tia()->watch(['scripts/**' => 'tests/Feature/Scripts']);
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

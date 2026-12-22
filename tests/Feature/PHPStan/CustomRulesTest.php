@@ -71,8 +71,12 @@ describe('PHPStan の独自ルール', function () {
             44 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
             45 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
             46 => 'オブジェクト user をログに渡さない（docs/logging-guidelines.md）。',
+            53 => '機微な値 name をログに残さない（docs/logging-guidelines.md）。',
+            54 => '機微な値 name をログに残さない（docs/logging-guidelines.md）。',
+            55 => '機微な値 email をログに残さない（docs/logging-guidelines.md）。',
         ]);
     });
+
     it('ワーカーを前提にしたメールの送信を報告する', function () {
         $message = 'キューワーカーがないため、応答の後に送るメールは defer() の中で send() する（docs/infrastructure.md）。';
 

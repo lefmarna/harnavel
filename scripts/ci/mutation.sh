@@ -21,12 +21,11 @@ fi
 export COMPOSER_CACHE_DIR="$HOME/.cache/composer"
 # cimg/php の install-php-extensions は PHP 8.5 で動かないため、pecl で入れる。
 sudo pecl install pcov > /dev/null
-php -m | grep -qx pcov
+grep -qx pcov <<< "$(php -m)"
 
 cp .env.example .env
 composer install --no-interaction --prefer-dist --optimize-autoloader
 php artisan key:generate
-mkdir -p vendor/pestphp/pest-plugin-mutate/.temp/mutations
 
 scripts/ci/wait-for-database.sh
 env=$(php scripts/ci/workflow-env.php .github/workflows/mutation.yml "Run mutation testing")

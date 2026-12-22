@@ -430,3 +430,79 @@ describe("修正の検証で許す脆弱性", function () {
     }
   }
 });
+
+describe("既定ブランチの develop への取り込み", function () {
+  const backMerge = (author: string, commits: number) => {
+    const origin = path.join(dir, "origin.git");
+    const repo = path.join(dir, "repo");
+    const lockfile = path.join(repo, "composer.lock");
+    const git = (...args: string[]) => {
+      const result = spawnSync("git", args, { cwd: repo, env: cleanGitEnv, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+
+      return result.stdout.trim();
+    };
+    const change = (content: string, name = "t") => {
+      fs.writeFileSync(lockfile, content);
+      git("add", ".");
+      git("commit", "-q", "-m", content, `--author=${name} <t@invalid>`);
+    };
+
+    fs.mkdirSync(repo);
+    git("init", "-q", "-b", "main");
+    git("config", "user.name", "t");
+    git("config", "user.email", "t@invalid");
+    git("init", "-q", "--bare", origin);
+    git("remote", "add", "origin", origin);
+    fs.writeFileSync(path.join(repo, "pnpm-lock.yaml"), "");
+    change("base");
+    git("checkout", "-q", "-b", "develop");
+    change("develop");
+    git("checkout", "-q", "main");
+    for (let count = 1; count <= commits; count++) {
+      change(`main ${count}`, author);
+    }
+    git("push", "-q", "origin", "main", "develop");
+    git("fetch", "-q");
+
+    fs.writeFileSync(path.join(dir, "gh"), "#!/bin/sh\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "security-audit.sh"), "#!/bin/sh\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "security-issue.sh"), "#!/bin/sh\n", { mode: 0o755 });
+    const result = spawnSync(
+      "bash",
+      [path.join(ROOT, "scripts/ci/security-remediate.sh"), "develop"],
+      {
+        cwd: repo,
+        encoding: "utf8",
+        env: {
+          ...cleanGitEnv,
+          PATH: `${dir}:${process.env.PATH}`,
+          TOOLS: dir,
+          RUNNER_TEMP: dir,
+          GITHUB_REPOSITORY: REPO,
+          GITHUB_STEP_SUMMARY: path.join(dir, "summary"),
+          DEFAULT_BRANCH: "main",
+        },
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+
+    const report = path.join(dir, "security-develop.md");
+
+    return {
+      proposed: git("ls-remote", "origin", "refs/heads/security-fix/develop") !== "",
+      report: fs.existsSync(report) ? fs.readFileSync(report, "utf8") : "",
+    };
+  };
+
+  it("lockfile の競合が自動修正だけによるものなら、取り込みを提案する", function () {
+    assert.deepEqual(backMerge("github-actions[bot]", 1), { proposed: true, report: "" });
+  });
+
+  it("人の変更がいくつあっても、lockfile の競合を自動で解消して変更を失わせず、手での取り込みを求める", function () {
+    const { proposed, report } = backMerge("人", 40);
+
+    assert.equal(proposed, false);
+    assert.match(report, /changes the lockfiles beyond automatic fixes/);
+  });
+});

@@ -96,7 +96,7 @@ sync_lockfiles() {
 }
 
 back_merge() {
-  local conflicts
+  local conflicts authors
 
   if git diff --quiet "HEAD...origin/$DEFAULT_BRANCH"; then
     return 0
@@ -112,8 +112,10 @@ back_merge() {
     # lockfile だけの競合は base 側を残し、取り込んだ宣言から解決し直す。既定ブランチ側の lockfile の変更が
     # 自動修正だけのときに限る。ほかの変更は base 側を残すと失われ、次のリリースで本番から戻ってしまう。
     # リリースで手で解消したマージも人の変更なので、マージも数える。
+    # grep -q は見つけた時点で終わるため、パイプでつなぐと書き込み中の git log が失敗し、人の変更を見落とす。
     # shellcheck disable=SC2086
-    if git log --format=%an "HEAD..origin/$DEFAULT_BRANCH" -- $conflicts | grep -qvxF 'github-actions[bot]'; then
+    authors=$(git log --format=%an "HEAD..origin/$DEFAULT_BRANCH" -- $conflicts)
+    if grep -qvxF 'github-actions[bot]' <<< "$authors"; then
       git merge --abort
       notes+=("\`$DEFAULT_BRANCH\` changes the lockfiles beyond automatic fixes, so merge it into \`$base\` by hand.")
       return 0

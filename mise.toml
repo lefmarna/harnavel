@@ -104,11 +104,8 @@ run = "docker compose exec {{vars.agent_env}} app scripts/run-pest-locked.sh php
 raw = true
 
 [tasks.mutate]
-description = "Run mutation testing on the classes their specs declare with mutates()"
-run = """
-docker compose exec app mkdir -p vendor/pestphp/pest-plugin-mutate/.temp/mutations
-docker compose exec {{vars.agent_env}} app scripts/run-pest-locked.sh vendor/bin/pest --mutate --covered-only $@
-"""
+description = "Run mutation testing on every mutates() class, or only on the given comma-separated ones"
+run = "docker compose exec {{vars.agent_env}} app scripts/run-pest-locked.sh scripts/run-mutation.sh $@"
 raw = true
 
 [tasks."mutate:changed"]
@@ -127,7 +124,7 @@ if [ -z "$classes" ]; then
   echo "変更したクラスとテストに、mutates() の対象はありません。"
   exit 0
 fi
-mise run mutate --min=100 --class="$classes"
+mise run mutate "$classes"
 """
 raw = true
 
@@ -158,7 +155,7 @@ run = [
 
 [tasks."verify:backend:full"]
 description = "Run backend quality checks plus mutation testing and Chromium E2E"
-run = ["mise run verify:backend", "mise run mutate --min=100", "pnpm test:e2e"]
+run = ["mise run verify:backend", "mise run mutate", "pnpm test:e2e"]
 
 [tasks."composer:install"]
 description = "Composer install"

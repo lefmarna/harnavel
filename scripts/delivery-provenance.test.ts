@@ -368,11 +368,11 @@ describe("delivery が配備前に比べる脆弱性", function () {
   it("成功した配備が履歴の次のページにあっても、それと比べる", function () {
     const result = auditAgainstDeployed(
       [
-        ...Array.from({ length: 100 }, () => ({ sha: "failed-sha", states: ["failure"] })),
+        { sha: "failed-sha", states: ["failure"] },
         { sha: "live-sha", states: ["success"] },
       ],
       undefined,
-      100,
+      1,
     );
 
     assert.equal(result.status, 0);

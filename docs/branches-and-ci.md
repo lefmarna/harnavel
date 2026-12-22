@@ -17,6 +17,10 @@ For builds that skipped E2E on GitHub Actions, `delivery` also needs a readable
 can already push to `develop`. Wait for CircleCI before merging to avoid a full quality run on
 GitHub Actions. The deployment audit runs even when the build is reused.
 
+A direct push to `develop` rarely has a build to reuse, so it costs that full run. Private
+repositories share 2,000 minutes a month, and each job is billed as at least one minute, so keep
+short steps in an existing job unless they need separate permissions from untrusted code.
+
 A release pull request whose merge result has the same tree as `develop` skips `quality`, because
 `delivery` already verified that tree before deploying `develop`.
 
@@ -52,5 +56,8 @@ dependencies on `main` and `develop` and keeps one issue per branch for what nee
 protected branch rejects its fast-forward, so merge `security-fix/<branch>` through a pull request.
 A release carrying an advisory only `develop` has stops at `delivery`, so resolve the `develop`
 issue first. Fix the cause rather than closing the issue: the next scan closes it.
+
+A failed `security-fix` is retried after three days, or at the next scan once its branch moves. For a
+flaky failure, rerun the failed run linked from the issue instead of waiting.
 
 Dependabot alerts stay enabled as an independent notice, and Dependabot security updates stay off.

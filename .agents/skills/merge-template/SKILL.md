@@ -92,7 +92,10 @@ Special cases:
 
 ## Workflow
 
-1. Resolve `REMOTE` (default `template`) and `BRANCH` (default `main`). Inspect `git status`,
+1. Start on a branch off `develop` (or `main` in apps without `develop`) that lands through a pull
+   request, because a direct push
+   [reruns the full quality suite](../../../docs/branches-and-ci.md#how-delivery-avoids-retesting).
+   Resolve `REMOTE` (default `template`) and `BRANCH` (default `main`). Inspect `git status`,
    remotes, branch, and `MERGE_HEAD`, and preserve or recover the pre-pull README and dependency
    baselines.
 2. Run `git pull --no-commit --no-ff <remote> <branch>` unless already pulled, so a conflict-free

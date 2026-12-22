@@ -19,6 +19,11 @@ if [ $# -eq 0 ]; then
 
   failed=0
   for base in "${bases[@]}"; do
+    # 既定ブランチの修正は、反映されると再走査が develop へ取り込む。先に develop を検証すると、同じ内容を検証し直す。
+    if [ -e "$tools/verifying" ]; then
+      echo "Left \`$base\` to the scan that follows the fix for \`$DEFAULT_BRANCH\`." >> "$GITHUB_STEP_SUMMARY"
+      continue
+    fi
     TOOLS=$tools "$tools/security-remediate.sh" "$base" || failed=1
   done
   exit "$failed"
@@ -137,23 +142,34 @@ back_merge() {
 }
 
 pending() {
-  local ref runs
+  local ref state
   git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2> /dev/null || return
-  [ "$(git rev-parse "origin/$branch^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] || return
   for ref in "origin/$base" "origin/$DEFAULT_BRANCH"; do
     if git merge-base --is-ancestor "$ref" HEAD; then
       git merge-base --is-ancestor "$ref" "origin/$branch" || return
     fi
   done
+
   # 起動できなかった検証やキャンセルされた検証は、誰も再試行しないため起動し直す。
-  runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-fix.yml/runs?branch=$branch&head_sha=$(git rev-parse "origin/$branch")" \
-    --jq '[.workflow_runs[] | select(.conclusion != "cancelled")] | length') || return
-  [ "$runs" != 0 ]
+  state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-fix.yml/runs?branch=$branch&head_sha=$(git rev-parse "origin/$branch")" \
+    --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0]
+      | if . == null then "none"
+        elif .status != "completed" then "verifying"
+        elif (.run_started_at | fromdateiso8601) > now - 3 * 24 * 60 * 60 then "recent"
+        else "none" end') || return
+
+  case "$state" in
+    verifying) touch "$TOOLS/verifying" ;;
+    # 反映先が進まない限り、作り直した修正も前回の更新を含み、同じ理由で失敗するか、同じ人の対応を待つ。
+    # 版は走査のたびに新しくなるので、ツリーでは比べない。新しい版で直る場合に備え、3日たてば検証し直す。
+    recent) ;;
+    *) return 1 ;;
+  esac
 }
 
 propose() {
   if pending; then
-    echo "The same fix for \`$base\` was already proposed." >> "$GITHUB_STEP_SUMMARY"
+    echo "\`$branch\` already holds a fix that is being verified, failed recently, or awaits a person." >> "$GITHUB_STEP_SUMMARY"
     return 0
   fi
 
@@ -162,6 +178,7 @@ propose() {
     return 0
   fi
   gh workflow run security-fix.yml --ref "$branch" -f base="$base"
+  touch "$TOOLS/verifying"
   echo "Proposed a fix for \`$base\` on \`$branch\`." >> "$GITHUB_STEP_SUMMARY"
 }
 

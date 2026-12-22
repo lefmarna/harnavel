@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-// どのコンテナも mutates() と covers() を宣言したテストファイルをすべて読み込むため、ミュータントを撃破できる
-// テストは分けないときと変わらない。
-
 require __DIR__.'/../../vendor/autoload.php';
 require __DIR__.'/../mutation-declarations.php';
 
@@ -12,16 +9,10 @@ $arguments = is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : [];
 $index = (int) ($arguments[1] ?? 0);
 $total = max(1, (int) ($arguments[2] ?? 1));
 
-$declarations = declaredMutations();
-$files = array_keys($declarations);
 $sizes = [];
-foreach (array_merge(...array_values($declarations)) as $class) {
+foreach (array_merge(...array_values(declaredMutations())) as $class) {
     $source = (new ReflectionClass($class))->getFileName();
     $sizes[$class] = $source === false ? 0 : (int) filesize($source);
-}
-
-if ($sizes === []) {
-    exitWithError('mutates() で宣言したクラスがありません。');
 }
 
 // pest は名前空間とクラス名の前方一致でファイルを選ぶため、同じファイルに当たりうるクラスを別々のコンテナへ
@@ -49,9 +40,7 @@ foreach ($groups as $key => $group) {
     }
 }
 
-if ($assigned !== []) {
-    echo '--class='.implode(',', $assigned)."\n".implode("\n", $files)."\n";
-}
+echo implode(',', $assigned);
 
 function overlaps(string $class, string $other): bool
 {

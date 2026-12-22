@@ -50,7 +50,7 @@ function emitOk() {
   }
 }
 
-function emitGiveUp(systemMessage) {
+function emitNotice(systemMessage) {
   // Antigravity には利用者向けの表示欄がない。
   console.log(JSON.stringify(isAntigravity ? {} : { systemMessage }));
 }
@@ -72,8 +72,10 @@ async function main() {
 
   const repo = run(["git", "rev-parse", "--show-toplevel"]).stdout.trim();
   const { all, existing } = changedFiles(repo);
+  const committed = unmergedFiles(repo);
 
-  if (all.length === 0) {
+  // コミット時の検査は Pest を走らせないので、変更をコミットし終えていても、取り込み前ならテストは確かめる。
+  if (all.length === 0 && committed.length === 0) {
     rmSync(blocksFile, { force: true });
     emitOk();
 
@@ -81,6 +83,8 @@ async function main() {
   }
 
   const isBlade = (file) => file.endsWith(".blade.php");
+  // 翻訳・Blade・画面の変更も PHP のテストに影響する。
+  const affectsTests = (files) => files.length > byExt(files, MD_EXTS).length;
   const isTypeConfig = (file) => /(^|\/)tsconfig(?:\.[^/]+)?\.json$/.test(file);
 
   const oxfmtAll = byExt(all, OXFMT_EXTS);
@@ -102,6 +106,7 @@ async function main() {
   const dockerReady = hasCommand("docker") && dockerAppRunning(repo);
 
   const fixFailures = [];
+  let testsSkippedBecause = "";
 
   if (!hasPnpm && (oxfmtAll.length || hasCiChange)) {
     fixFailures.push({
@@ -110,7 +115,11 @@ async function main() {
     });
   }
 
-  if (hasPhp && !dockerReady && blocks === 0) {
+  if (!dockerReady && !affectsTests(all) && affectsTests(committed)) {
+    testsSkippedBecause = "app コンテナが動いていない";
+  }
+
+  if (!dockerReady && affectsTests(all) && blocks === 0) {
     fixFailures.push({
       title: "PHP checks",
       output:
@@ -135,6 +144,13 @@ async function main() {
       "Pint format",
       fixFailures,
     );
+  }
+
+  // 生成物は Git の管理外にあり、古いままだと消えたルートを使う画面の型検査が通ってしまう。
+  const regeneratesRoutes = dockerReady && hasPhp && hasPnpm;
+
+  if (regeneratesRoutes) {
+    captureFailure(["sh", ".vite-hooks/wayfinder"], repo, "Wayfinder", fixFailures);
   }
 
   if (lintFiles.length && hasPnpm) {
@@ -192,7 +208,10 @@ async function main() {
     tasks.push(runAsync(["pnpm", "format:check"], repo, "Frontend format"));
   }
 
-  if (hasPnpm && (hasTs || hasTypeConfigChange || hasFrontendToolchainChange)) {
+  if (
+    hasPnpm &&
+    (hasTs || hasTypeConfigChange || hasFrontendToolchainChange || regeneratesRoutes)
+  ) {
     tasks.push(runAsync(["pnpm", "types:check"], repo, "Types"));
   }
 
@@ -223,35 +242,24 @@ async function main() {
   }
 
   if (dockerReady) {
-    tasks.push(
-      runAsync(
-        [
-          "docker",
-          "compose",
-          "exec",
-          "-T",
-          "app",
-          "scripts/run-pest-locked.sh",
-          "vendor/bin/pest",
-          "--tia",
-          "--compact",
-          "--colors=never",
-        ],
-        repo,
-        "Affected tests",
-        [0, PEST_LOCKED],
-      ),
-    );
+    tasks.push(runPest(repo));
   }
 
-  const failures = [
-    ...fixFailures,
-    ...(await Promise.all(tasks)).filter((result) => result !== null),
-  ];
+  const results = [...fixFailures, ...(await Promise.all(tasks)).flat()];
+  const failures = results.filter(({ status, locked }) => status !== 0 && !locked);
+
+  if (results.some(({ locked }) => locked)) {
+    testsSkippedBecause = "ほかの Pest が実行中の";
+  }
 
   if (failures.length === 0) {
     rmSync(blocksFile, { force: true });
-    emitOk();
+
+    if (testsSkippedBecause) {
+      emitNotice(`${testsSkippedBecause}ため、停止前のテストは実行していません。`);
+    } else {
+      emitOk();
+    }
 
     return;
   }
@@ -260,7 +268,7 @@ async function main() {
 
   if (blocks >= MAX_BLOCKS) {
     rmSync(blocksFile, { force: true });
-    emitGiveUp(["検証に失敗したまま停止しました。", ...details].join("\n"));
+    emitNotice(["検証に失敗したまま停止しました。", ...details].join("\n"));
 
     return;
   }
@@ -295,6 +303,18 @@ function changedFiles(cwd) {
   const present = changed.filter((file) => existsSync(join(cwd, file)));
 
   return { all: changed, existing: present };
+}
+
+function unmergedFiles(cwd) {
+  const base = ["origin/develop", "origin/main"].find(
+    (ref) => run(["git", "rev-parse", "--verify", "-q", ref], cwd).status === 0,
+  );
+
+  return base === undefined
+    ? []
+    : run(["git", "diff", "--name-only", "-z", `${base}...HEAD`], cwd)
+        .stdout.split("\0")
+        .filter(Boolean);
 }
 
 function byExt(files, extensions) {
@@ -334,7 +354,35 @@ function captureFailure(command, cwd, title, failures) {
   });
 }
 
-function runAsync(command, cwd, title, passing = [0]) {
+async function runPest(cwd) {
+  const pest = async (title, option) => {
+    const result = await runAsync(
+      [
+        "docker",
+        "compose",
+        "exec",
+        "-T",
+        "app",
+        "scripts/run-pest-locked.sh",
+        "vendor/bin/pest",
+        option,
+        "--compact",
+        "--colors=never",
+      ],
+      cwd,
+      title,
+    );
+
+    return { ...result, locked: result.status === PEST_LOCKED };
+  };
+
+  // 規約のテストは、TIA が影響なしとみなす変更でも落ちうる（tests/Pest.php）。DB を使う Pest は同時に走らせられない。
+  const conventions = await pest("Convention tests", "--group=conventions");
+
+  return [conventions, await pest("Affected tests", "--tia")];
+}
+
+function runAsync(command, cwd, title) {
   return new Promise((resolve) => {
     const child = spawn(command[0], command.slice(1), { cwd });
     let stdout = "";
@@ -347,17 +395,11 @@ function runAsync(command, cwd, title, passing = [0]) {
       stderr += chunk;
     });
     child.on("error", (error) => {
-      resolve({ title, output: `Failed to spawn: ${error.message}` });
+      resolve({ title, status: null, output: `Failed to spawn: ${error.message}` });
     });
     child.on("close", (status) => {
-      if (passing.includes(status)) {
-        resolve(null);
-
-        return;
-      }
-
       const combined = `${stdout}\n${stderr}`.trim() || `Exited with ${status}.`;
-      resolve({ title, output: trim(combined) });
+      resolve({ title, status, output: trim(combined) });
     });
   });
 }

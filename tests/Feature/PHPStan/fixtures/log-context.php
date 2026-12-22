@@ -45,3 +45,17 @@ function otherWaysToLog(User $user, Throwable $e, LoggerInterface $logger, ?Logg
     Log::shareContext(['email' => 'x']);
     Log::withContext(['user' => $user]);
 }
+
+function personalNames(User $user, ?User $nullable, Role $role): void
+{
+    Log::info('Role was assigned.', ['role' => $role->name]);
+
+    Log::info('Profile was updated.', ['label' => $user->name]);
+    Log::info('Profile was updated.', ['label' => $nullable?->name]);
+    Log::info('Profile was updated.', ['label' => $nullable?->email]);
+}
+
+final class Role
+{
+    public string $name = 'admin';
+}

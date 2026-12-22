@@ -30,6 +30,14 @@ const deleted = records([
   ref,
 ]);
 
+// マージの途中なら MERGE_HEAD、直後なら HEAD^2 が取り込んだ相手。テンプレートの履歴になければ、アプリのブランチのマージ。
+// 直後は、その後の未コミットの編集を混ぜないよう、コミットどうしを比べる。
+const [merged, range] = records(["rev-parse", "-q", "--verify", "MERGE_HEAD"], 1).length
+  ? ["MERGE_HEAD", ["HEAD"]]
+  : ["HEAD^2", ["HEAD^1", "HEAD"]];
+const mergesTemplate =
+  spawnSync("git", ["merge-base", "--is-ancestor", merged, ref]).status === 0;
+
 console.log(
   JSON.stringify(
     {
@@ -53,6 +61,21 @@ console.log(
         ".claude/skills",
         ".agents/skills",
       ]),
+      hostingChanges: mergesTemplate
+        ? records([
+            "diff",
+            "--no-renames",
+            "--name-only",
+            "-z",
+            ...range,
+            "--",
+            ".htaccess*",
+            "public/.htaccess",
+            "public/index.php",
+            "docs/infrastructure.md",
+            ".github/workflows/delivery.yml",
+          ])
+        : [],
       readme: readmeProblems(),
     },
     null,

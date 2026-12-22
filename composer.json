@@ -55,7 +55,7 @@
       "pint --parallel --test"
     ],
     "analyse": [
-      "vendor/bin/phpstan analyse --memory-limit=2G"
+      "scripts/analyse.sh"
     ],
     "test:coverage": [
       "Composer\\Config::disableProcessTimeout",

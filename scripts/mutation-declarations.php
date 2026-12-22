@@ -19,6 +19,10 @@ function declaredMutations(): array
         }
     }
 
+    if (array_merge(...array_values($declarations)) === []) {
+        exitWithError('mutates() で宣言したクラスがありません。');
+    }
+
     /** @var array<string, list<class-string>> $declarations */
     return $declarations;
 }

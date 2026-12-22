@@ -15,4 +15,9 @@ if [ -n "${TEST_DB_DATABASE:-}" ]; then
   export APP_CONFIG_CACHE=/tmp/laravel-pest-config.php
 fi
 
+# laravel/pao による出力の要約は、--tia が読み込んだファイルを記録するのを妨げ、以後ルートなどの変更を見落とさせる。
+case " $* " in
+  *' --tia '*) export PAO_DISABLE=1 ;;
+esac
+
 exec "$@"

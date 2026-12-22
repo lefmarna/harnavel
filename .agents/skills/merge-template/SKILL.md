@@ -56,18 +56,19 @@ Special cases:
   [docs/infrastructure.md](../../../docs/infrastructure.md)) across `delivery.yml`, `.htaccess*`,
   `public/.htaccess`, `public/index.php`, and `docs/infrastructure.md`, removing legacy Basic auth
   (`.htpasswd`) or middleware-based IP/secret handling. `delivery.yml` checks neither the ACME path
-  nor non-canonical hosts, so the operator checks them by hand. When a merge changes how the servers
-  answer requests (`.htaccess*`, `public/.htaccess`, `public/index.php`, the Cloudflare settings in
-  `docs/infrastructure.md`, or the rsync excludes and target in `delivery.yml`) or drops or loosens
-  a `delivery.yml` routing or Access check, report these as required follow-ups, naming the hunks
-  that trigger them: (1) before deploy when Access is enabled, anonymous requests to `/`, `/up`, and
-  a static file redirect to Access login on every Transform Rule host while Zero Trust has only the
-  `/.well-known/acme-challenge/*` Bypass (`Include Everyone`) exception active; and (2) after deploy
-  on every environment host, an unauthenticated `http://` request to a probe file the operator
-  places temporarily under `/.well-known/acme-challenge/` returns its expected body under the new
-  `.htaccess` and WAF rules. Other `delivery.yml` changes, such as retries or failure notifications,
-  need neither. Keep `parseModelCastsMethod: true` with the app's PHPStan paths and ignores, and the
-  app's `mutates()` selections under the shared 100% score.
+  nor non-canonical hosts, so the operator checks them by hand. Read every hunk of the files
+  `check-merge.mjs` lists as `hostingChanges`. When one changes how the servers answer requests (in
+  `docs/infrastructure.md`, only the Cloudflare settings; in `delivery.yml`, the rsync excludes and
+  target) or drops or loosens a `delivery.yml` routing or Access check, report these as required
+  follow-ups, naming the hunks that trigger them: (1) before deploy when Access is enabled,
+  anonymous requests to `/`, `/up`, and a static file redirect to Access login on every Transform
+  Rule host while Zero Trust has only the `/.well-known/acme-challenge/*` Bypass (`Include
+  Everyone`) exception active; and (2) after deploy on every environment host, an unauthenticated
+  `http://` request to a probe file the operator places temporarily under
+  `/.well-known/acme-challenge/` returns its expected body under the new `.htaccess` and WAF rules.
+  Other `delivery.yml` changes, such as retries or failure notifications, need neither. Keep
+  `parseModelCastsMethod: true` with the app's PHPStan paths and ignores, and the app's `mutates()`
+  selections under the shared 100% score.
 - **E2E**: keep the app's dedicated E2E database; deleted E2E-only environment files and HTTP helper
   routes stay deleted. `e2e/global-setup.ts` stays shared; an app needing process setup points
   Playwright at an app-owned wrapper that calls its default export.
@@ -110,6 +111,8 @@ Special cases:
      or keep an app-owned path after checking its template history and current consumers.
    - `conflictMarkers`: finish the resolution.
    - `changedSkills`: restore with `git checkout <remote>/<branch> -- <path>`.
+   - `hostingChanges`: decide the Cloudflare follow-ups per the Ownership rules. The list itself
+     stays.
    - `readme`: follow the README rule above.
 6. Run relevant checks from `AGENTS.md`, starting narrowly. Stage resolved files, resolving a
    deletion with `rm` and `git add` (never `git rm`), review the staged diff, and stop before

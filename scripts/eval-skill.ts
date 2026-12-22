@@ -158,7 +158,7 @@ function createWorktree(arm: string): void {
   must(["git", "worktree", "add", "--quiet", "--detach", worktree, base], process.cwd());
   must(["mise", "run", "setup"]);
   createdEnv = fs.readFileSync(envFile, "utf8");
-  // 採点の条件を読ませない。
+  // 採点の条件を読ませない。履歴には残るので、読んだ試行は「採点条件の参照」で見分ける。
   git("rm", "-rq", "scripts/eval-skill", "scripts/eval-skill.ts");
 
   if (arm === "なし") {
@@ -168,7 +168,8 @@ function createWorktree(arm: string): void {
     fs.writeFileSync(edited, without(content, text ?? target).join("\n"));
   }
 
-  git("commit", "-qam", "eval: 試行の準備");
+  // 直近のコミット名はエージェントの文脈に入るため、評価中だと気づかせない。
+  git("commit", "-qam", "chore: 使っていないファイルを削除");
 }
 
 function removeWorktree(): void {
@@ -243,6 +244,8 @@ function attempt(arm: string, number: number, { prompt, passes = () => true }: T
     スキルの読み込み: events.filter(
       (event) => event.includes('"name":"Skill"') && event.includes(target),
     ).length,
+    採点条件の参照: events.filter((event) => event.includes(`scripts/eval-skill/${taskName}`))
+      .length,
     差し戻し: events.filter(
       (event) => event.includes('"hook_response"') && event.includes("Verification failed"),
     ).length,
@@ -266,6 +269,7 @@ for (let number = 1; number <= Number(runs); number++) {
         日付: new Date().toISOString().slice(0, 10),
         外すもの: target,
         版,
+        基準: base.slice(0, 7),
         課題: taskName,
       };
       fs.appendFileSync(resultsFile, `${JSON.stringify({ ...run, ...result })}\n`);

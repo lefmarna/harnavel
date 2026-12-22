@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, it, onTestFinished } from "vite-plus/test";
 
 const hook = path.resolve(import.meta.dirname, "stop-verify.mjs");
+const wayfinder = path.resolve(import.meta.dirname, "../../.vite-hooks/wayfinder");
 
 function workspace() {
   const root = mkdtempSync(path.join(tmpdir(), "harnavel-stop-verify-"));
@@ -29,17 +30,31 @@ function workspace() {
 
   execFileSync("git", ["init", "-q", repo], { env });
   git("commit", "-q", "--allow-empty", "-m", "initial");
-  const change = () => writeFileSync(path.join(repo, "changed.php"), "<?php\n");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const change = (file = "changed.php", content = "<?php\n") => {
+    mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    writeFileSync(path.join(repo, file), content);
+  };
+  const revert = () => rmSync(path.join(repo, "changed.php"));
   change();
 
   return {
     change,
-    revert: () => rmSync(path.join(repo, "changed.php")),
+    revert,
+    command,
+    commit: () => {
+      git("add", "-A");
+      git("commit", "-q", "-m", "change");
+    },
     /** pest の終了コードを指定すると、ほかの検査はすべて成功する。 */
-    container: (pest: number) => {
+    container: (affected: number, conventions = 0) => {
       command(
         "docker",
-        `case "$*" in *" ps "*) echo app ;; *pest*) echo "pest output"; exit ${pest} ;; esac`,
+        `case "$*" in
+          *" ps "*) echo app ;;
+          *--group=conventions*) echo "convention output"; exit ${conventions} ;;
+          *pest*) echo "pest output"; exit ${affected} ;;
+        esac`,
       );
     },
     stoppedContainer: () => {
@@ -73,11 +88,58 @@ describe("停止前の検証", function () {
     assert.match(result.reason ?? "", /pest output/);
   });
 
-  it("ほかの Pest が実行中でテストを走らせられないときは差し戻さない", function () {
+  it("影響するテストを選ぶ仕組みに頼らず、規約のテストの失敗も差し戻す", function () {
     const { container, stop } = workspace();
-    container(75);
+    container(0, 1);
 
+    const result = stop();
+
+    assert.equal(result.decision, "block");
+    assert.match(result.reason ?? "", /convention output/);
+  });
+
+  it("ほかの Pest が実行中でテストを走らせられないときは、差し戻さずに利用者へ知らせる", function () {
+    const { container, stop } = workspace();
+    container(75, 75);
+
+    const result = stop();
+
+    assert.equal(result.decision, undefined);
+    assert.match(result.systemMessage ?? "", /テストは実行していません/);
+    assert.deepEqual(stop({ conversationId: "one" }, "--format=antigravity"), {});
+  });
+
+  it("Pest 以外の検査は、Pest の実行待ちと同じ終了コードで落ちても差し戻す", function () {
+    const { command, container, stop } = workspace();
+    container(0);
+    command("mise", "");
+    command("pnpm", "exit 75");
+
+    assert.match(stop().reason ?? "", /\[Types\]/);
+  });
+
+  it("コミットして変更がなくなっても、取り込み前のコミットがあればテストの失敗を差し戻す", function () {
+    const { commit, container, stop } = workspace();
+    container(1);
+    commit();
+
+    assert.equal(stop().decision, "block");
+    container(0);
     assert.deepEqual(stop(), {});
+  });
+
+  it("PHP を変えたら、Vite の起動中でも、画面から使うルートを作り直してから型を確かめる", function () {
+    const { change, command, container, stop } = workspace();
+    container(0);
+    change(".vite-hooks/wayfinder", readFileSync(wayfinder, "utf8"));
+    command("curl", "");
+    command("mise", 'test "$*" = "run wayfinder" && echo stale > routes.txt');
+    command("pnpm", 'case "$*" in types:check) cat routes.txt; test ! -f routes.txt ;; esac');
+
+    const result = stop();
+
+    assert.equal(result.decision, "block");
+    assert.match(result.reason ?? "", /\[Types\]\nstale/);
   });
 
   it("直らない失敗は3回差し戻し、その後は失敗したままであることを利用者に知らせて停止を許す", function () {
@@ -142,5 +204,33 @@ describe("停止前の検証", function () {
 
     assert.equal(stop().decision, "block");
     assert.deepEqual(stop(), {});
+  });
+
+  it("コンテナが動いていないことは、テストに影響しうる PHP 以外の変更でも伝える", function () {
+    const { change, command, revert, stoppedContainer, stop } = workspace();
+    stoppedContainer();
+    command("pnpm", "");
+    revert();
+    change("docs/readme.md", "# 文書\n");
+    assert.deepEqual(stop({ session_id: "docs" }), {});
+    change("lang/ja.json", "{}\n");
+
+    assert.match(stop({ session_id: "lang" }).reason ?? "", /container is not running/);
+  });
+
+  it("コミット済みの変更のテストを、コンテナが動いていないために走らせられないことは、差し戻さずに利用者へ知らせる", function () {
+    const { change, commit, revert, stoppedContainer, stop } = workspace();
+    stoppedContainer();
+    revert();
+    change("docs/readme.md", "# 文書\n");
+    commit();
+    assert.deepEqual(stop(), {});
+    change();
+    commit();
+
+    const result = stop();
+
+    assert.equal(result.decision, undefined);
+    assert.match(result.systemMessage ?? "", /テストは実行していません/);
   });
 });

@@ -68,6 +68,19 @@ function repositories() {
   return {
     app,
     write: (files: Record<string, string>) => write(app, files),
+    /** テンプレートを変え、コミットする前で止めたままアプリへ取り込む。 */
+    pull: (files: Record<string, string>) => {
+      write(template, files);
+      git(app, "pull", "-q", "--no-commit", "--no-ff", "template", "main");
+    },
+    commit: () => git(app, "commit", "-q", "-m", "取り込み"),
+    /** アプリのブランチを変え、コミットする前で止めたまま元のブランチへマージする。 */
+    mergeBranch: (files: Record<string, string>) => {
+      git(app, "checkout", "-q", "-b", "feature");
+      write(app, files);
+      git(app, "checkout", "-q", "main");
+      git(app, "merge", "-q", "--no-commit", "--no-ff", "feature");
+    },
     check: () =>
       JSON.parse(
         execFileSync(process.execPath, [checkMerge, "template/main"], {
@@ -96,6 +109,41 @@ it("テンプレートのマージで残った問題を挙げる", function () {
   assert.deepEqual(problems.conflictMarkers, ["app.txt:1", "app.txt:3", "app.txt:5"]);
   assert.deepEqual(problems.changedSkills, [".agents/skills/shared/SKILL.md"]);
   assert.deepEqual(problems.readme, ["README.md:5: 「書き換えた文章」は、雛形では「共通の文章」"]);
+});
+
+it("サーバーの応答や配備の検査に関わる変更を、取り込みで変わったものだけ挙げる", function () {
+  const { app, write, pull, commit, check } = repositories();
+  write({
+    "README.md": readme,
+    "public/.htaccess": "アプリの規則\n",
+    "docs/infrastructure.md": "アプリの手順\n",
+  });
+
+  pull({
+    ".htaccess.develop": "規則\n",
+    ".github/workflows/delivery.yml": "手順\n",
+    ".github/workflows/reusable-quality.yml": "手順\n",
+    "public/index.php": "<?php\n",
+  });
+  const changes = [".github/workflows/delivery.yml", ".htaccess.develop", "public/index.php"];
+  assert.deepEqual(check().hostingChanges, changes);
+  commit();
+  assert.deepEqual(check().hostingChanges, changes);
+  writeFileSync(path.join(app, "public/.htaccess"), "取り込んだ後の編集\n");
+  rmSync(path.join(app, "public/index.php"));
+  assert.deepEqual(check().hostingChanges, changes);
+  write({ "app.txt": "取り込んだ後の変更\n" });
+  assert.deepEqual(check().hostingChanges, []);
+});
+
+it("アプリのブランチのマージで変わったものは、テンプレートの取り込みによる変更として挙げない", function () {
+  const { write, mergeBranch, commit, check } = repositories();
+  write({ "README.md": readme });
+
+  mergeBranch({ ".github/workflows/delivery.yml": "アプリの手順\n" });
+  assert.deepEqual(check().hostingChanges, []);
+  commit();
+  assert.deepEqual(check().hostingChanges, []);
 });
 
 it("README のブロックが欠ける・重なる・雛形のまま残ることを見つける", function () {

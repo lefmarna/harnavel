@@ -17,6 +17,9 @@ parameters:
 
     level: max
 
+    # 一時ディレクトリは scripts/analyse.sh が毎回変えるため、結果のキャッシュは決まった場所に置く。
+    resultCachePath: /tmp/phpstan/resultCache.php
+
     parseModelCastsMethod: true
     checkModelProperties: true
     checkMissingTranslations: true

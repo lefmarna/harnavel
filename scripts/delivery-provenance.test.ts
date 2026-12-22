@@ -21,7 +21,6 @@ type Step = { id?: string; run?: string; env?: Record<string, string> };
 type Workflow = {
   jobs: {
     provenance: { if: string; steps: Step[] };
-    audit?: { steps: Step[] };
     deploy: { if: string; environment: string };
   };
 };
@@ -30,7 +29,7 @@ const workflow = parse(
   fs.readFileSync(path.join(ROOT, ".github/workflows/delivery.yml"), "utf8"),
 ) as Workflow;
 const lookup = workflow.jobs.provenance.steps.find((step) => step.id === "lookup")?.run ?? "";
-const auditStep = workflow.jobs.audit?.steps.find((step) => step.id === "audit");
+const auditStep = workflow.jobs.provenance.steps.find((step) => step.id === "audit");
 
 const deployCondition = workflow.jobs.deploy.if.replaceAll(".verified-run", '["verified-run"]');
 const provenanceCondition = workflow.jobs.provenance.if.replace(/^\$\{\{(.*)\}\}$/s, "$1");
@@ -59,7 +58,7 @@ describe("delivery を起動できるブランチ", function () {
 });
 
 describe("delivery の配備ゲート", function () {
-  for (const [title, quality, verifiedRun, provenanceResult, cancelled, expected, audit] of [
+  for (const [title, quality, verifiedRun, provenanceResult, cancelled, expected] of [
     ["品質検証が通れば配備する", "success", "", "success", false, true],
     ["検証済みビルドがあり品質検証を省いた場合は配備する", "skipped", "12", "success", false, true],
     ["品質検証も検証済みビルドもなければ配備しない", "skipped", "", "success", false, false],
@@ -73,28 +72,9 @@ describe("delivery の配備ゲート", function () {
       false,
     ],
     ["品質検証がキャンセルされたら配備しない", "cancelled", "12", "success", false, false],
-    ["出所の確認が失敗したら配備しない", "success", "12", "failure", false, false],
-    ["出所の確認が省かれたら配備しない", "success", "12", "skipped", false, false],
+    ["出所か脆弱性の確認が失敗したら配備しない", "success", "12", "failure", false, false],
+    ["出所と脆弱性の確認が省かれたら配備しない", "success", "12", "skipped", false, false],
     ["実行全体がキャンセルされたら配備しない", "success", "12", "success", true, false],
-    [
-      "配備中の版にない脆弱性があれば配備しない",
-      "skipped",
-      "12",
-      "success",
-      false,
-      false,
-      "failure",
-    ],
-    ["脆弱性の確認が省かれたら配備しない", "success", "", "success", false, false, "skipped"],
-    [
-      "脆弱性の確認がキャンセルされたら配備しない",
-      "success",
-      "",
-      "success",
-      false,
-      false,
-      "cancelled",
-    ],
   ] as const) {
     it(title, function () {
       assert.equal(
@@ -103,7 +83,6 @@ describe("delivery の配備ゲート", function () {
           needs: {
             provenance: { result: provenanceResult, outputs: { "verified-run": verifiedRun } },
             quality: { result: quality },
-            audit: { result: audit ?? "success" },
           },
         }),
         expected,

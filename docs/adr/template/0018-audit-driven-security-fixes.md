@@ -20,7 +20,15 @@ and dispatches `delivery` without extra secrets; protected branches keep the ver
 cannot revert fixes, auto-resolving lockfile conflicts only when all default-branch lockfile edits
 came from `security`.
 
-Trade-offs: fixes land unreviewed; unresolved advisories rely on their issue (and a `develop`-only
-advisory blocks release at `delivery`); the template maintains the remediation scripts; daily scans
-cost roughly one runner minute per private repository; and `GITHUB_TOKEN` cannot merge workflow
-file changes.
+Each verification is a full quality run, so a scan verifies one branch at a time: `develop` waits
+until the default branch's fix lands, then merges it and is verified once. Verifying both together
+repeated the `develop` run on an identical tree, because only its parents had changed. A finished
+verification also holds the next attempt for three days unless the branch moves. A rebuilt fix still
+contains the update that failed, and comparing trees never recognized it because every scan resolves
+newer releases.
+
+Trade-offs: fixes land unreviewed; a failing default-branch fix delays `develop` until the next
+daily scan, and a new advisory can wait three days behind a failed or unmerged fix; unresolved
+advisories rely on their issue (and a `develop`-only advisory blocks release at `delivery`); the
+template maintains the remediation scripts; daily scans cost roughly one runner minute per private
+repository; and `GITHUB_TOKEN` cannot merge workflow file changes.

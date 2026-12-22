@@ -506,3 +506,155 @@ describe("既定ブランチの develop への取り込み", function () {
     assert.match(report, /changes the lockfiles beyond automatic fixes/);
   });
 });
+
+describe("脆弱性の修正の提案", function () {
+  const FINDING = "composer:vendor/a:PKSA-a\thigh\ttitle\thttps://example.test";
+  const DAY = 24 * 60 * 60 * 1000;
+
+  type Verification = {
+    status: string;
+    conclusion: string | null;
+    created_at: string;
+    run_started_at: string;
+  };
+
+  let repo: string;
+  let updates: number;
+
+  const git = (...args: string[]) => {
+    const result = spawnSync("git", args, { cwd: repo, env: cleanGitEnv, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+
+    return result.stdout.trim();
+  };
+  const stub = (file: string, body: string) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+  };
+  const advance = (branch: string) => {
+    git("checkout", "-q", "-f", "-B", branch, `origin/${branch}`);
+    git("commit", "-q", "--allow-empty", "-m", "advance");
+    git("push", "-q", "origin", branch);
+  };
+  const daysBefore = (days: number) =>
+    new Date(Date.now() - days * DAY).toISOString().replace(/\.\d+/, "");
+  // 再実行しても created_at は初回のままで、run_started_at だけが最後の試行の開始時刻になる。
+  const verification = (
+    conclusion: string | null,
+    daysAgo = 0,
+    status = "completed",
+    createdDaysAgo = daysAgo,
+  ): Verification => ({
+    status,
+    conclusion,
+    created_at: daysBefore(createdDaysAgo),
+    run_started_at: daysBefore(daysAgo),
+  });
+
+  // 修正版は走査のたびに新しい版へ解決されるため、lockfile の内容も毎回変える。
+  const scan = (runs: Verification[] = []) => {
+    const calls = path.join(dir, "calls");
+    fs.writeFileSync(calls, "");
+    fs.writeFileSync(path.join(dir, "runs.json"), JSON.stringify({ workflow_runs: runs }));
+    const result = spawnSync("bash", ["scripts/ci/security-remediate.sh"], {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...cleanGitEnv,
+        PATH: `${dir}:${process.env.PATH}`,
+        TMPDIR: dir,
+        RUNNER_TEMP: dir,
+        CALLS: calls,
+        RUNS: path.join(dir, "runs.json"),
+        FIXED: `fixed ${++updates}`,
+        GITHUB_REPOSITORY: REPO,
+        GITHUB_STEP_SUMMARY: path.join(dir, "summary"),
+        DEFAULT_BRANCH: "main",
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+
+    return fs.readFileSync(calls, "utf8").trim().split("\n").filter(Boolean);
+  };
+
+  beforeEach(function () {
+    repo = path.join(dir, "repo");
+    updates = 0;
+    stub(
+      path.join(dir, "gh"),
+      `if [ "$1 $2" = "workflow run" ]; then echo "$5" >> "$CALLS"; exit; fi
+[ "$1" = api ] && [ "$3" = --jq ] || exit 1
+jq -r "$4" "$RUNS"`,
+    );
+    stub(path.join(dir, "composer"), 'echo "$FIXED" > composer.lock');
+    stub(
+      path.join(repo, "scripts/ci/security-audit.sh"),
+      `grep -q fixed composer.lock || printf '%s\n' '${FINDING}'`,
+    );
+    stub(path.join(repo, "scripts/ci/security-issue.sh"), "");
+    fs.copyFileSync(
+      path.join(ROOT, "scripts/ci/security-remediate.sh"),
+      path.join(repo, "scripts/ci/security-remediate.sh"),
+    );
+    fs.writeFileSync(path.join(repo, "composer.lock"), "vulnerable\n");
+    fs.writeFileSync(path.join(repo, "pnpm-lock.yaml"), "");
+
+    const origin = path.join(dir, "origin.git");
+    git("init", "-q", "-b", "main");
+    git("config", "user.name", "t");
+    git("config", "user.email", "t@invalid");
+    git("init", "-q", "--bare", origin);
+    git("remote", "add", "origin", origin);
+    git("add", ".");
+    git("commit", "-q", "-m", "base");
+    git("push", "-q", "origin", "main", "main:develop");
+    git("fetch", "-q");
+  });
+
+  it("main の修正を提案したら、反映後の再走査で main ごと取り込めるよう develop の修正は提案しない", function () {
+    assert.deepEqual(scan(), ["security-fix/main"]);
+  });
+
+  it("main の修正を検証している間は、どちらの修正も提案しない", function () {
+    scan();
+
+    assert.deepEqual(scan([verification(null, 0, "in_progress")]), []);
+  });
+
+  it("main の修正の検証が失敗したら、修正版が新しくなっても検証し直さず、develop の修正へ進む", function () {
+    scan();
+
+    assert.deepEqual(scan([verification("failure", 1)]), ["security-fix/develop"]);
+  });
+
+  it("保護された main への反映が人を待つ間も、develop の修正は提案する", function () {
+    scan();
+
+    assert.deepEqual(scan([verification("success", 1)]), ["security-fix/develop"]);
+  });
+
+  it("検証の失敗から3日たてば、新しい版で直っている場合に備えて検証し直す", function () {
+    scan();
+
+    assert.deepEqual(scan([verification("failure", 3)]), ["security-fix/main"]);
+  });
+
+  it("手動で再実行した検証も失敗したら、再実行から3日待つ", function () {
+    scan();
+
+    assert.deepEqual(scan([verification("failure", 1, "completed", 4)]), ["security-fix/develop"]);
+  });
+
+  it("検証が失敗した直後でも、main が進めば検証し直す", function () {
+    scan();
+    advance("main");
+
+    assert.deepEqual(scan([verification("failure")]), ["security-fix/main"]);
+  });
+
+  it("キャンセルされた検証は誰も再試行しないため、検証し直す", function () {
+    scan();
+
+    assert.deepEqual(scan([verification("cancelled")]), ["security-fix/main"]);
+  });
+});

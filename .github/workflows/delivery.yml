@@ -25,6 +25,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      deployments: read
       id-token: write
       pull-requests: read
     outputs:
@@ -32,7 +33,49 @@ jobs:
       artifact: ${{ steps.lookup.outputs.artifact }}
       verified-run: ${{ steps.lookup.outputs.verified-run }}
 
+    # 非公開リポジトリではジョブごとに1分へ切り上げて課金されるため、数十秒の監査を別のジョブに分けない。
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup mise
+        uses: jdx/mise-action@v5.2.9
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: 8.5
+          tools: composer:2.11.4
+          coverage: none
+
+      # 直前のコミットと比べると、検証を省いたリリースや、拒まれた配備の次の push で脆弱性が増える。
+      - name: Audit against the deployed release
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ github.ref_name == 'main' && 'Production' || 'Develop' }}
+        run: |
+          deployments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=$ENVIRONMENT&per_page=100" \
+            --jq '.[] | "\(.id) \(.sha)"')
+          deployed=
+          while read -r id sha; do
+            [ -n "$id" ] || break
+            succeeded=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=100" \
+              --jq 'any(.[]; .state == "success")')
+            if [ "$succeeded" = true ]; then
+              deployed=$sha
+              break
+            fi
+          done <<< "$deployments"
+
+          if [ -n "$deployed" ]; then
+            git fetch --no-tags --depth=1 origin "$deployed"
+            scripts/ci/security-audit.sh ratchet FETCH_HEAD
+          else
+            composer audit --locked --abandoned=report
+            pnpm audit
+          fi
+
       # 認証できなくても CircleCI の E2E を確認できないだけなので、未検証として扱う。
       - name: Authenticate to Google Cloud
         if: vars.E2E_RECORD_BUCKET != ''
@@ -121,68 +164,19 @@ jobs:
     if: needs.provenance.outputs.verified-run == ''
     uses: ./.github/workflows/reusable-quality.yml
 
-  # 直前のコミットと比べると、検証を省いたリリースや、拒まれた配備の次の push で脆弱性が増える。
-  audit:
-    needs: provenance
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      deployments: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup mise
-        uses: jdx/mise-action@v5.2.9
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
-        with:
-          php-version: 8.5
-          tools: composer:2.11.4
-          coverage: none
-
-      - name: Audit against the deployed release
-        id: audit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ENVIRONMENT: ${{ github.ref_name == 'main' && 'Production' || 'Develop' }}
-        run: |
-          deployments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=$ENVIRONMENT&per_page=100" \
-            --jq '.[] | "\(.id) \(.sha)"')
-          deployed=
-          while read -r id sha; do
-            [ -n "$id" ] || break
-            succeeded=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=100" \
-              --jq 'any(.[]; .state == "success")')
-            if [ "$succeeded" = true ]; then
-              deployed=$sha
-              break
-            fi
-          done <<< "$deployments"
-
-          if [ -n "$deployed" ]; then
-            git fetch --no-tags --depth=1 origin "$deployed"
-            scripts/ci/security-audit.sh ratchet FETCH_HEAD
-          else
-            composer audit --locked --abandoned=report
-            pnpm audit
-          fi
-
   deploy:
     runs-on: ubuntu-latest
     # 打ち切られた配備はメンテナンスモードのまま残るため、再試行を含めても届かない長さにする。
     timeout-minutes: 45
-    needs: [provenance, quality, audit]
+    needs: [provenance, quality]
     if: >-
-      !cancelled() && needs.provenance.result == 'success' && needs.audit.result == 'success' &&
+      !cancelled() && needs.provenance.result == 'success' &&
       (needs.quality.result == 'success' ||
       (needs.provenance.outputs.verified-run != '' && needs.quality.result == 'skipped'))
     permissions:
       actions: read
       contents: read
+      issues: write
     environment: ${{ github.ref_name == 'main' && 'Production' || 'Develop' }}
 
     steps:
@@ -604,9 +598,23 @@ jobs:
           echo "Release health check failed: $HEALTHCHECK_URL returned ${status:-no response} (${cache:-no cf-cache-status})." >&2
           exit 1
 
+      # 配備は終わっているので、Issue を閉じられなくても失敗にしない。
+      - name: Close the branch's failed-delivery issues
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="delivery failed on $GITHUB_REF_NAME"
+          numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
+          for number in $numbers; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Delivered by $RUN_URL"
+          done
+
   notify-failure:
     # bot の push で動いた実行は、失敗しても誰にも通知されない。
-    needs: [provenance, quality, audit, deploy]
+    needs: [provenance, quality, deploy]
     if: failure() && endsWith(github.actor, '[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -630,24 +638,3 @@ jobs:
             gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
               --title "$title" --body "$RUN_URL"
           fi
-
-  close-failure-issues:
-    needs: deploy
-    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      issues: write
-
-    steps:
-      - name: Close the branch's failed-delivery issues
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title="delivery failed on $GITHUB_REF_NAME"
-          numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
-            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
-          for number in $numbers; do
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Delivered by $RUN_URL"
-          done

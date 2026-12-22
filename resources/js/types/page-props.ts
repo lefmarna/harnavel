@@ -94,6 +94,15 @@ export type StatusPageProps = {
   };
 };
 
+export type ServerErrorPageProps = {
+  requestId: string | null;
+  seo: {
+    title: string;
+    description: string;
+    robots: string;
+  };
+};
+
 export type ProfilePageProps = {
   mustVerifyEmail: boolean;
   status: string | null;

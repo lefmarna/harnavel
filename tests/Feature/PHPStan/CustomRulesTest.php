@@ -6,6 +6,7 @@ use PHPStan\Analyser\Error;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\Support\PHPStan\LogContextRule;
+use Tests\Support\PHPStan\PagePropsRule;
 use Tests\Support\PHPStan\QueuedMailRule;
 use Tests\Support\PHPStan\RepositoryOwnedModelRule;
 
@@ -87,6 +88,25 @@ describe('PHPStan の独自ルール', function () {
             22 => $message,
             23 => $message,
             24 => $message,
+        ]);
+    });
+
+    it('画面に渡せるのは、props の形を内側まで宣言した PageViewModel だけ', function () {
+        require_once __DIR__.'/fixtures/page-props.php';
+
+        $message = 'Inertia の画面には、@return で props の形を宣言した PageViewModel だけを渡す（TADR-0005）。';
+
+        expect(phpstanErrors(new PagePropsRule, 'page-props.php'))->toBe([
+            72 => $message,
+            73 => $message,
+            74 => $message,
+            75 => $message,
+            76 => $message,
+            77 => $message,
+            78 => $message,
+            79 => $message,
+            80 => $message,
+            81 => 'FixtureLoosePageViewModel の @return で、party.*、posts.*.extra の形も宣言する（TADR-0005）。',
         ]);
     });
 });

@@ -18,5 +18,6 @@ return [
     'reference_id' => '問い合わせID',
     'reference_id_unavailable' => '不明',
     'back_home' => 'トップページへ戻る',
+    'close_overlay' => '枠の外側を押すと、元の画面に戻ります。',
     'page_expired' => 'ページの有効期限が切れました。再度お試しください。',
 ];

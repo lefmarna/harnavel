@@ -24,6 +24,10 @@ beforeEach(function () {
         throw new RuntimeException('secret stack message');
     });
 
+    Route::get('/_testing/errors/500-without-shared-data', function () {
+        throw new RuntimeException('secret stack message');
+    });
+
     Route::middleware('web')->post('/_testing/errors/500-with-input', function () {
         throw new RuntimeException('secret stack message');
     });
@@ -100,6 +104,36 @@ describe('SPA遷移時の500エラーページ', function () {
         $response->assertJsonPath('component', 'errors/server-error');
         expect($requestId)->toMatch('/^[0-9A-HJKMNP-TV-Z]{26}$/');
         $response->assertJsonPath('props.requestId', $requestId);
+        $response->assertJsonPath('props.seo.title', 'エラーが発生しました');
+        $response->assertJsonPath('props.seo.robots', 'noindex, nofollow');
+    });
+
+    // 画面は共有データがないと描画できず、真っ白になる。Inertia は HTML の応答をそのまま重ねて表示する。
+    it('共有データを作る前に失敗したときは、SPA遷移でもJSに依存しない画面を返す', function () {
+        $response = $this->get('/_testing/errors/500-without-shared-data', $this->inertiaHeaders);
+
+        $response->assertInternalServerError();
+        $response->assertHeaderMissing('X-Inertia');
+        expect($response->getContent())
+            ->toContain('<h1>エラーが発生しました</h1>')
+            ->toContain('枠の外側を押すと、元の画面に戻ります。')
+            ->not->toContain('トップページへ戻る')
+            ->not->toContain('secret stack message');
+    });
+
+    it('画面を作る途中で再び失敗しても、JSに依存しない画面を返す', function () {
+        Route::middleware('web')->get('/_testing/errors/500-twice', function () {
+            Inertia::share('broken', fn () => throw new RuntimeException('secret second message'));
+
+            throw new RuntimeException('secret stack message');
+        });
+
+        $response = $this->get('/_testing/errors/500-twice', $this->inertiaHeaders);
+
+        $response->assertInternalServerError();
+        expect($response->getContent())
+            ->toContain('<h1>エラーが発生しました</h1>')
+            ->not->toContain('secret second message');
     });
 
     it('SPA遷移時にスタックトレースや入力値を表示しない', function () {

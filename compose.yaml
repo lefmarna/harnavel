@@ -16,6 +16,8 @@ services:
       target: app
     working_dir: /app
     environment:
+      # php.ini だけを mount すると、Git がファイルを書き換えたときに外れ、警告なしに 128M へ戻る。
+      PHP_INI_SCAN_DIR: ":/app/.docker/php"
       TEST_DB_DATABASE: ${DB_DATABASE}_testing
       TEST_DB_USERNAME: ${DB_USERNAME}_test
       TEST_DB_PASSWORD: ${DB_PASSWORD}
@@ -24,7 +26,6 @@ services:
       E2E_DB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ".:/app"
-      - "./.docker/php/php.ini:/usr/local/etc/php/conf.d/php.ini"
       - "composer-cache:/root/.composer/cache"
       # 追加 Worktree の .git は主 checkout の管理情報を絶対パスで指すため、同じパスで見せる。
       - "${DEV_GIT_COMMON_DIR:?mise run setup を実行してください}:${DEV_GIT_COMMON_DIR}"

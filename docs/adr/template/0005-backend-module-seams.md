@@ -16,7 +16,9 @@ The `@return` array shape of those methods and of `HandleInertiaRequests::shared
 contract with the frontend: PHPStan checks the PHP side, and `resources/js/types/page-props.ts` is
 generated from it (`mise run page-props`) and committed, so a spec rather than a build step catches
 drift. Pages receive only a `PageViewModel` that declares its arrays down to the leaves: one
-`array<string, mixed>` would drop a page out of the contract unnoticed, so a PHPStan rule rejects it.
-The rule does not look inside objects, because Inertia itself types `Inertia::scroll()` as
-`ScrollProp<mixed>`. Wayfinder's unreleased next version generates page props itself; replace this
-generator once that is stable and reads ViewModels.
+`array<string, mixed>` would drop a page out of the contract unnoticed, so a PHPStan rule rejects
+it. The rule does not look inside objects, because Inertia itself types `Inertia::scroll()` as
+`ScrollProp<mixed>`. TypeScript cannot compare a handwritten type with PHP, so a spec requires the
+page component's parameter to use a generated type. Only a prop generated as `unknown` gets its
+shape in the page, as `PageProps & { posts: ... }`. Wayfinder's unreleased next version generates
+page props itself; replace this generator once that is stable and reads ViewModels.

@@ -47,13 +47,14 @@ function workspace() {
       git("commit", "-q", "-m", "change");
     },
     /** pest の終了コードを指定すると、ほかの検査はすべて成功する。 */
-    container: (affected: number, conventions = 0) => {
+    container: (affected: number, conventions = 0, output = "pest output") => {
+      writeFileSync(path.join(root, "pest.txt"), output);
       command(
         "docker",
         `case "$*" in
           *" ps "*) echo app ;;
           *--group=conventions*) echo "convention output"; exit ${conventions} ;;
-          *pest*) echo "pest output"; exit ${affected} ;;
+          *pest*) cat "${root}/pest.txt"; exit ${affected} ;;
         esac`,
       );
     },
@@ -96,6 +97,49 @@ describe("停止前の検証", function () {
 
     assert.equal(result.decision, "block");
     assert.match(result.reason ?? "", /convention output/);
+  });
+
+  it("コードの抜粋を除き、後ろの失敗が省かれないようにする", function () {
+    const { container, stop } = workspace();
+    const failures = [1, 2, 3, 4, 5, 6, 7, 8].map((number) => `failure ${number}`);
+    container(
+      1,
+      0,
+      failures
+        .map(
+          (failure) => `
+  ────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\\Feature\\ExampleTest > it ${failure}
+  Failed asserting that false is true.
+
+  at tests/Feature/ExampleTest.php:12
+     10▕         $response = $this->get('/');
+     11▕
+  ➜  12▕         expect($response->ok())->toBeTrue();
+     13▕     });
+     14▕ });
+`,
+        )
+        .join(""),
+    );
+
+    const { reason = "" } = stop();
+
+    assert.deepEqual(
+      failures.filter((failure) => !reason.includes(failure)),
+      [],
+    );
+  });
+
+  it("長すぎて省いた出力は、全文を読める場所を示す", function () {
+    const { container, stop } = workspace();
+    container(1, 0, Array.from({ length: 100 }, (_, line) => `line ${line + 1}`).join("\n"));
+
+    const { reason = "" } = stop();
+    const file = /Full output: (\S+)/.exec(reason)?.[1];
+
+    assert.doesNotMatch(reason, /line 100/);
+    assert.match(readFileSync(file ?? "", "utf8"), /line 100/);
   });
 
   it("ほかの Pest が実行中でテストを走らせられないときは、差し戻さずに利用者へ知らせる", function () {

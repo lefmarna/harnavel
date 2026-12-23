@@ -18,6 +18,7 @@
 ## 前提環境
 
 - Orca / Docker Compose / `mise` / `rsync`（配備のテストで使います）
+- [`cf`](https://developers.cloudflare.com/cf/get-started/)（配備した環境の Cloudflare 設定の確認で使います。[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します）
 
 <!-- app:development:start -->
 {{APP_DEVELOPMENT_NOTES}}

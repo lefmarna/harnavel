@@ -62,6 +62,7 @@ docs
 .htaccess.develop
 .deploy
 scripts
+/stubs
 
 resources/css
 resources/js

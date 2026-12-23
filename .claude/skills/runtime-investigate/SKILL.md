@@ -1,6 +1,6 @@
 ---
 name: runtime-investigate
-description: Investigate a deployed environment on XServer — which release is live, HTTP health, web access and error logs, and Cron entries. Use only when diagnosing something already deployed; local development and local test failures are out of scope. Application logs are out of reach and every operation is read-only.
+description: Investigate a deployed environment on Cloudflare and XServer — which release is live, HTTP health, Cloudflare settings, web access and error logs, and Cron entries. Use only when diagnosing something already deployed; local development and local test failures are out of scope. Application logs are out of reach and every operation is read-only.
 disable-model-invocation: true
 argument-hint: "[environment or symptom]"
 ---

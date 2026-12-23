@@ -33,7 +33,8 @@ Required on Develop and Production ([TADR-0019](adr/template/0019-cloudflare-in-
 Delivery checks what it can on
 `HEALTHCHECK_URL`'s host, but cannot see SSL/TLS mode (`Full (strict)` vs `Full`, or Configuration
 Rule overrides), visitor IP settings, Bot Fight Mode, Always Use HTTPS behind Access, alternate
-hosts (such as `www`), or the ACME Bypass application. Step-by-step dashboard setup, SSL
+hosts (such as `www`), or the ACME Bypass application;
+[read those with `cf`](#reading-the-settings-with-cf). Step-by-step dashboard setup, SSL
 issuance/recovery, and verification procedures live in the
 [Wiki](https://github.com/lefmarna/harnavel/wiki).
 
@@ -74,6 +75,61 @@ Transform Rule, then run `delivery` via `workflow_dispatch`; close the origin fi
 the previous `.htaccess` accepts the old secret until `rsync` replaces it. To close the origin (on a
 leak or broken `.htaccess`), replace `.htaccess` over SSH with `Require all denied`; delivery's
 pre-check directory overrides it, so `delivery` can still deploy.
+
+### Reading the settings with `cf`
+
+Agents read these settings with Cloudflare's official CLI,
+[`cf`](https://developers.cloudflare.com/cf/get-started/), through a read-only profile that a person
+signs in to once per machine:
+
+```bash
+cf auth create readonly --scopes zone.read zone-settings.read dns.read config-settings.read \
+  managed-headers.read bot-management.read account-settings.read access.read access-org.read \
+  access-service-token.read
+```
+
+- **Pass `--profile readonly` to every command.** The profile from a plain `cf auth login` can write
+  to every product. A missing `readonly` profile fails rather than falling back to it; ask the user
+  to sign in.
+- **First confirm that `cf auth whoami --profile readonly | jq .profile.overridden` prints `false`.**
+  `CLOUDFLARE_API_TOKEN`, even from this repository's `.env`, and the older `CF_API_TOKEN` outrank
+  the profile without failing; on `true`, ask the user to unset them.
+- **The scopes leave out Transform Rules**, because reading one prints the environment's origin
+  secret. Judge the rule by its effect on requests through Cloudflare: an uncached page from the app
+  shows that it works, while a 403 from the origin means a missing or wrong secret, or an origin
+  closed as described above. Where Access answers first, only delivery's check shows this.
+- **A person makes the changes.** Report the setting, its current value, and the required one.
+- If the sign-in reaches several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one that owns the zone
+  (`account.id` in `cf zones list`).
+
+Zone commands take `--zone <apex>`; the `zero-trust` ones read the account and take no zone.
+
+| Command                                           | Expected                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `cf dns records list --name-exact <host>`         | `proxied` is `true`, for every web host                                                    |
+| `cf zones settings get ssl`                       | `strict`                                                                                   |
+| `cf rulesets entrypoint get http_config_settings` | 404, meaning no Configuration Rules, or no rule sets `action_parameters.ssl` for the hosts |
+| `cf zones settings get always_use_https`          | `on`                                                                                       |
+| `cf zones settings get pseudo_ipv4`               | Anything but `overwrite_header`                                                            |
+| `cf managed-transforms list`                      | `remove_visitor_ip_headers` is not enabled                                                 |
+| `cf bot-management get`                           | `fight_mode` is `false`                                                                    |
+| `cf zero-trust access applications list`          | See below                                                                                  |
+| `cf zero-trust organization get`                  | `warp_auth_non_browser_401` is not `true`                                                  |
+| `cf zero-trust access service-tokens list`        | Delivery's token has an `expires_at` in the future                                         |
+
+Access policies list users' email addresses, so select fields. The list covers the whole account; for
+the environment's hosts, the only `bypass` belongs to the ACME application and has `everyone` as its
+only selector, delivery's Service Auth policy reads as `non_identity`, and neither 401 field is
+`true`. Without the `access.read` scope the list comes back empty instead of failing, so an empty
+list for a host that redirects to `cloudflareaccess.com` means the profile lacks it:
+
+```bash
+cf zero-trust access applications list --profile readonly | jq '.[] | {
+  name, uris: [.destinations[]?.uri],
+  policies: [.policies[]? | {name, decision}
+    + ({include, require, exclude} | map_values([.[]? | keys[]]))],
+  service_auth_401_redirect, managed_oauth: .oauth_configuration.enabled}'
+```
 
 ## Scheduler
 

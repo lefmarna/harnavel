@@ -1,15 +1,15 @@
 ---
 name: runtime-investigate
-description: Investigate a deployed environment on XServer — which release is live, HTTP health, web access and error logs, and Cron entries. Use only when diagnosing something already deployed; local development and local test failures are out of scope. Application logs are out of reach and every operation is read-only.
+description: Investigate a deployed environment on Cloudflare and XServer — which release is live, HTTP health, Cloudflare settings, web access and error logs, and Cron entries. Use only when diagnosing something already deployed; local development and local test failures are out of scope. Application logs are out of reach and every operation is read-only.
 ---
 
 # Runtime Investigate
 
 Answer what a deployed environment is doing now with the smallest remote query that settles the
-question, and name the environment behind every finding. The XServer API key is read-only and
-limited to this account's server; when a task needs a change, report the exact command for a human
-to run instead of looking for another route. If `xserver` is not found, use
-`mise exec -- xserver …`, because non-interactive shells lack mise's shim path.
+question, and name the environment behind every finding. The XServer API key, limited to this
+account's server, and `cf`'s `readonly` profile are read-only; when a task needs a change, report the
+exact command or setting for a human to apply instead of looking for another route. If `xserver` is
+not found, use `mise exec -- xserver …`, because non-interactive shells lack mise's shim path.
 
 ## 1. Resolve the environment and live commit
 
@@ -55,16 +55,21 @@ to run instead of looking for another route. If `xserver` is not found, use
    caching `/up`, which delivery refuses. The service token exists only in delivery's secrets, and
    the delivery run shows health only at deploy time.
 
-2. **XServer web error log**, for failures the application never saw (500s without a Laravel entry,
+2. **Cloudflare settings**, when Cloudflare rather than the origin shaped the response (a 52x, a
+   challenge, an unexpected login redirect or 401), the origin answers every page with 403,
+   delivery's Cloudflare check failed, or the app (its log or Discord notification, not XServer's
+   access log) records Cloudflare's addresses as its visitors': follow the matching parts of
+   [Reading the settings with `cf`](../../../docs/infrastructure.md#reading-the-settings-with-cf).
+3. **XServer web error log**, for failures the application never saw (500s without a Laravel entry,
    TLS, rewrite, or permission problems). It answers `{"domain": …, "log": "…"}`:
 
    ```bash
    xserver --format json server log error --domain <apex> --lines 50
    ```
 
-3. **XServer access log**, for whether a request arrived, its status, and frequency: the same with
+4. **XServer access log**, for whether a request arrived, its status, and frequency: the same with
    `log access`.
-4. **Cron**: `xserver --format json server cron list`, answering `{"crons": [...]}` for every site on
+5. **Cron**: `xserver --format json server cron list`, answering `{"crons": [...]}` for every site on
    the account.
 
 ## 3. Attribute and limit log lines

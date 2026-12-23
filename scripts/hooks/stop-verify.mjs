@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, extname, join } from "node:path";
 
@@ -11,6 +11,9 @@ const MAX_BLOCKS = 3;
 
 // run-pest-locked.sh が、ほかの Pest の実行中に返す終了コード。
 const PEST_LOCKED = 75;
+
+// 失敗ごとに付くコードの抜粋と、進捗・罫線・空行。残すと、後ろの失敗が省かれて伝わらない。
+const PEST_NOISE = /^\s*(?:(?:➜\s*)?\d+▕.*|[.⨯!]+|─+)?\s*$/;
 
 const OXFMT_EXTS = new Set([
   ".cjs",
@@ -154,11 +157,10 @@ async function main() {
   }
 
   if (lintFiles.length && hasPnpm) {
-    captureFailure(
+    // 直せなかったものは、後の lint がまとめて報告する。
+    run(
       ["pnpm", "exec", "vp", "lint", "--fix", "--no-error-on-unmatched-pattern", ...lintFiles],
       repo,
-      "Oxlint safe fix",
-      fixFailures,
     );
   }
 
@@ -264,7 +266,7 @@ async function main() {
     return;
   }
 
-  const details = failures.map((f) => `\n[${f.title}]\n${f.output}`);
+  const details = failures.map((f) => `\n[${f.title}]\n${trim(f.output)}`);
 
   if (blocks >= MAX_BLOCKS) {
     rmSync(blocksFile, { force: true });
@@ -350,7 +352,7 @@ function captureFailure(command, cwd, title, failures) {
   const output = `${result.stdout}\n${result.stderr}`.trim();
   failures.push({
     title,
-    output: trim(output || `Exited with ${result.status}.`),
+    output: output || `Exited with ${result.status}.`,
   });
 }
 
@@ -373,7 +375,12 @@ async function runPest(cwd) {
       title,
     );
 
-    return { ...result, locked: result.status === PEST_LOCKED };
+    const output = result.output
+      .split("\n")
+      .filter((line) => !PEST_NOISE.test(line))
+      .join("\n");
+
+    return { ...result, output, locked: result.status === PEST_LOCKED };
   };
 
   // 規約のテストは、TIA が影響なしとみなす変更でも落ちうる（tests/Pest.php）。DB を使う Pest は同時に走らせられない。
@@ -399,7 +406,7 @@ function runAsync(command, cwd, title) {
     });
     child.on("close", (status) => {
       const combined = `${stdout}\n${stderr}`.trim() || `Exited with ${status}.`;
-      resolve({ title, status, output: trim(combined) });
+      resolve({ title, status, output: combined });
     });
   });
 }
@@ -407,7 +414,15 @@ function runAsync(command, cwd, title) {
 function trim(output) {
   const lines = output.split("\n");
 
-  return lines.length <= 40
-    ? output
-    : [...lines.slice(0, 40), `... truncated ${lines.length - 40} lines ...`].join("\n");
+  if (lines.length <= 40) {
+    return output;
+  }
+
+  const file = join(mkdtempSync(join(tmpdir(), "stop-verify-")), "output.txt");
+  writeFileSync(file, output);
+
+  return [
+    ...lines.slice(0, 40),
+    `... truncated ${lines.length - 40} lines. Full output: ${file}`,
+  ].join("\n");
 }

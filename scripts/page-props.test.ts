@@ -10,12 +10,32 @@ import { listInertiaPages } from "../e2e/page-coverage.ts";
 const frontend = path.resolve(import.meta.dirname, "../resources/js");
 const read = (file: string) => readFileSync(path.join(frontend, file), "utf8");
 
-const generated = new Set(
-  [...read("types/page-props.ts").matchAll(/^export type (\w+) =/gm)].map(([, name]) => name),
-);
+/** PHP から作った型の名前と、PHP では形を宣言できず unknown になった props。 */
+function generatedTypes(source: string): Map<string, Set<string>> {
+  return new Map(
+    parseSync("page-props.ts", source).program.body.flatMap((node) => {
+      const alias = node.type === "ExportNamedDeclaration" ? node.declaration : null;
+
+      if (alias?.type !== "TSTypeAliasDeclaration") {
+        return [];
+      }
+
+      const type = alias.typeAnnotation;
+      const unknown = (type.type === "TSTypeLiteral" ? type.members : []).flatMap((member) =>
+        member.type === "TSPropertySignature" &&
+        member.key.type === "Identifier" &&
+        member.typeAnnotation?.typeAnnotation.type === "TSUnknownKeyword"
+          ? [member.key.name]
+          : [],
+      );
+
+      return [[alias.id.name, new Set(unknown)] as const];
+    }),
+  );
+}
 
 /** 画面の props の型を返す。PHP から作った型か、props を使わない画面なら null。 */
-function handwrittenType(source: string): string | null {
+function handwrittenType(source: string, generated: Map<string, Set<string>>): string | null {
   const { body } = parseSync("page.tsx", source).program;
   const exported = body.find((node) => node.type === "ExportDefaultDeclaration")?.declaration;
   const page =
@@ -46,30 +66,51 @@ function handwrittenType(source: string): string | null {
 
   const text = ({ start, end }: { start: number; end: number }) => source.slice(start, end);
   // 作った型と同じ名前の型を手書きしても通らないよう、import の元まで見る。
-  const imported = body
-    .flatMap((node) =>
-      node.type === "ImportDeclaration" &&
-      ["@/types", "@/types/page-props"].includes(node.source.value)
-        ? node.specifiers
-        : [],
-    )
-    .filter(
-      (specifier) =>
-        specifier.type === "ImportSpecifier" &&
-        specifier.imported.type === "Identifier" &&
-        generated.has(specifier.imported.name),
-    )
-    .map(({ local }) => local.name);
-  // Inertia::scroll() の props は unknown になるため、A & { ... } で形を足すことは認める。
-  const parts = type.type === "TSIntersectionType" ? type.types : [type];
+  const imported = new Map(
+    body
+      .flatMap((node) =>
+        node.type === "ImportDeclaration" &&
+        ["@/types", "@/types/page-props"].includes(node.source.value)
+          ? node.specifiers
+          : [],
+      )
+      .flatMap((specifier) => {
+        const unknown =
+          specifier.type === "ImportSpecifier" && specifier.imported.type === "Identifier"
+            ? generated.get(specifier.imported.name)
+            : undefined;
 
-  return parts.some((part) => imported.includes(text(part))) ? null : text(type);
+        return unknown ? [[specifier.local.name, unknown] as const] : [];
+      }),
+  );
+  const [base, ...shapes] = type.type === "TSIntersectionType" ? type.types : [type];
+  const unknown = base && imported.get(text(base));
+  // Inertia::scroll() などの unknown になった props だけは、A & { ... } で形を足せる。
+  const isGenerated =
+    unknown !== undefined &&
+    shapes.every(
+      (shape) =>
+        shape.type === "TSTypeLiteral" &&
+        shape.members.every(
+          (member) =>
+            member.type === "TSPropertySignature" &&
+            member.key.type === "Identifier" &&
+            unknown.has(member.key.name),
+        ),
+    );
+
+  return isGenerated ? null : text(type);
 }
 
 describe("画面が受け取る props の型", () => {
+  const example = generatedTypes(
+    "export type StaticPageProps = { seo: string | null; posts: unknown };",
+  );
+
   it("PHP の宣言から作った型（@/types の *PageProps）で受け取る（TADR-0005）", () => {
+    const generated = generatedTypes(read("types/page-props.ts"));
     const handwritten = listInertiaPages(path.join(frontend, "pages"))
-      .map((page) => [page, handwrittenType(read(`pages/${page}.tsx`))])
+      .map((page) => [page, handwrittenType(read(`pages/${page}.tsx`), generated)])
       .filter(([, type]) => type !== null);
 
     assert.deepEqual(Object.fromEntries(handwritten), {});
@@ -91,7 +132,7 @@ describe("画面が受け取る props の型", () => {
     ["props を使わない画面", "export default function Page() {}"],
     ["宣言の後で export する画面", "function Page() {} export default Page;"],
   ])("%s は受け入れる", (_, source) => {
-    assert.equal(handwrittenType(source), null);
+    assert.equal(handwrittenType(source, example), null);
   });
 
   it.each([
@@ -108,8 +149,20 @@ describe("画面が受け取る props の型", () => {
       "作った型と同じ名前の、別の場所の型",
       'import type { StaticPageProps } from "@/types/other"; const Page = (props: StaticPageProps) => null; export default Page;',
     ],
+    [
+      "PHP の宣言より狭めた props",
+      'import type { StaticPageProps } from "@/types"; export default function Page(props: StaticPageProps & { seo: string }) {}',
+    ],
+    [
+      "PHP が宣言していない props",
+      'import type { StaticPageProps } from "@/types"; export default function Page(props: StaticPageProps & { drafts: string[] }) {}',
+    ],
+    [
+      "作った型に重ねた、別に書いた型",
+      'import type { StaticPageProps } from "@/types"; interface Extra { posts: string[] } export default function Page(props: StaticPageProps & Extra) {}',
+    ],
     ["読み取れない書き方", 'import { memo } from "react"; export default memo(() => null);'],
   ])("%s は受け入れない", (_, source) => {
-    assert.notEqual(handwrittenType(source), null);
+    assert.notEqual(handwrittenType(source, example), null);
   });
 });

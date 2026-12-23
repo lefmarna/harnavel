@@ -8,6 +8,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use LogicException;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprIntegerNode;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprStringNode;
+use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocNode;
+use PHPStan\PhpDocParser\Ast\PhpDoc\TypeAliasImportTagValueNode;
+use PHPStan\PhpDocParser\Ast\PhpDoc\TypeAliasTagValueNode;
 use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
 use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
@@ -77,14 +80,33 @@ final class PagePropTypes
     }
 
     /**
+     * PHPStan は型の別名を解決して合格とするが、ここでは読み取れず、黙って型が欠けるので止める。
+     *
+     * @param  string  $classPhpDoc  クラスの PHPDoc。型の別名は、メソッドにもクラスにも書ける
      * @return string|null 配列の形を宣言していなければ null
      */
-    public static function fromReturnTag(string $phpDoc): ?string
+    public static function fromReturnTag(string $phpDoc, string $classPhpDoc = '/** */'): ?string
     {
         $config = new ParserConfig([]);
         $constants = new ConstExprParser($config);
         $parser = new PhpDocParser($config, new TypeParser($config, $constants), $constants);
-        $tag = $parser->parse(new TokenIterator(new Lexer($config)->tokenize($phpDoc)))->getReturnTagValues()[0] ?? null;
+        $parse = fn (string $source): PhpDocNode => $parser->parse(new TokenIterator(new Lexer($config)->tokenize($source)));
+        $method = $parse($phpDoc);
+        $tag = $method->getReturnTagValues()[0] ?? null;
+        $aliases = [];
+
+        foreach ([$method, $parse($classPhpDoc)] as $doc) {
+            array_push(
+                $aliases,
+                ...array_map(fn (TypeAliasTagValueNode $value): string => $value->alias, $doc->getTypeAliasTagValues()),
+                ...array_map(fn (TypeAliasImportTagValueNode $value): string => $value->importedAs ?? $value->importedAlias, $doc->getTypeAliasImportTagValues()),
+            );
+        }
+
+        foreach (array_intersect($aliases, preg_split('/\W+/', (string) $tag?->type) ?: []) as $alias) {
+            throw new LogicException("型の別名 {$alias} は TypeScript の型にできません。@return に形を直接書いてください。");
+        }
+
         $shapes = $tag?->type instanceof UnionTypeNode ? $tag->type->types : [$tag?->type];
 
         return $tag !== null && array_all($shapes, fn (?TypeNode $shape): bool => $shape instanceof ArrayShapeNode)
@@ -100,7 +122,7 @@ final class PagePropTypes
         $reflection = new ReflectionClass($class);
         $phpDoc = $reflection->hasMethod($method) ? $reflection->getMethod($method)->getDocComment() : false;
 
-        return $phpDoc === false ? null : self::fromReturnTag($phpDoc);
+        return $phpDoc === false ? null : self::fromReturnTag($phpDoc, $reflection->getDocComment() ?: '/** */');
     }
 
     private static function typeScript(TypeNode $type, string $indent = ''): string

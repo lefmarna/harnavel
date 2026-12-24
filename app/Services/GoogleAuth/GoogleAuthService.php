@@ -13,15 +13,12 @@ use App\Services\Account\SecurityNotifier;
 use App\Support\EmailAddress;
 use App\Support\SignedPayloadLink;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class GoogleAuthService implements GoogleAuthServiceContract
 {
-    private const MAX_CREATE_RETRIES = 5;
-
     public function __construct(
         private readonly UserRepositoryContract $userRepository,
         private readonly SecurityNotifier $securityNotifier,
@@ -29,39 +26,17 @@ class GoogleAuthService implements GoogleAuthServiceContract
 
     public function findOrCreate(string $googleId, string $email, ?string $name): User
     {
-        $name = $this->normalizeName($name, $email);
-
-        $lowercaseUsernames = config()->boolean('fortify.lowercase_usernames');
-        $email = EmailAddress::normalize($email);
-
         try {
-            for ($attempt = 0; $attempt < self::MAX_CREATE_RETRIES; $attempt++) {
-                try {
-                    return DB::transaction(fn (): User => $this->findOrCreateWithinTransaction(
-                        googleId: $googleId,
-                        email: $email,
-                        name: $name,
-                        lowercaseUsernames: $lowercaseUsernames,
-                    ));
-                } catch (UniqueConstraintViolationException) {
-                    $user = $this->recoverFromUniqueConstraintViolation($googleId, $email, $lowercaseUsernames);
-
-                    if ($user !== null) {
-                        return $user;
-                    }
-                }
-            }
+            return DB::transaction(fn (): User => $this->findOrCreateWithinTransaction(
+                $googleId,
+                EmailAddress::normalize($email),
+                $this->normalizeName($name, $email),
+            ));
         } catch (GoogleLinkConfirmationPendingException $e) {
             $this->sendLinkConfirmationEmail($e->user, $e->googleId);
 
             throw $e;
         }
-
-        Log::warning('Google OAuth: UniqueConstraintViolationException but user not found.', [
-            'google_id' => $googleId,
-        ]);
-
-        throw new GoogleAuthException(__('auth.google.failed'));
     }
 
     public function confirmLink(string $userId, string $googleId, string $email, string $sessionGeneration): bool
@@ -128,9 +103,8 @@ class GoogleAuthService implements GoogleAuthServiceContract
                 return true;
             });
         } catch (UniqueConstraintViolationException) {
-            $existingUser = $this->userRepository->findByGoogleId($googleId);
-
-            return $existingUser instanceof User && (string) $existingUser->id === $userId;
+            // 同じ Google アカウントが、別のユーザーに連携されている。
+            return false;
         }
 
         if ($linkedUser instanceof User) {
@@ -140,76 +114,31 @@ class GoogleAuthService implements GoogleAuthServiceContract
         return $confirmed;
     }
 
-    private function findOrCreateWithinTransaction(string $googleId, string $email, string $name, bool $lowercaseUsernames): User
+    private function findOrCreateWithinTransaction(string $googleId, string $email, string $name): User
     {
-        $candidates = $this->userRepository->findCandidates(
-            $googleId,
-            $email,
-            lock: true,
-        );
-        $userByGoogleId = $candidates->firstWhere('google_id', $googleId);
-        $userByEmail = $this->findCandidateByEmail($candidates, $email, $lowercaseUsernames);
+        $candidates = $this->userRepository->findCandidates($googleId, $email, lock: true);
 
-        $user = $userByGoogleId ?? $userByEmail;
+        // Google ID が一致するユーザーがいなければ、残る候補はメールアドレスが一致したユーザー。
+        $user = $candidates->firstWhere('google_id', $googleId)
+            ?? $candidates->first()
+            ?? new User(['name' => $name, 'email' => $email, 'google_id' => $googleId]);
 
-        if ($user !== null) {
-            if ($userByGoogleId === null && $user->google_id === null) {
-                throw new GoogleLinkConfirmationPendingException($user, $googleId);
-            }
-
-            return $this->syncGoogleAccount($user, $googleId, $lowercaseUsernames, $email);
+        if ($user->google_id === null) {
+            throw new GoogleLinkConfirmationPendingException($user, $googleId);
         }
 
-        $user = new User([
-            'name' => $name,
-            'email' => $email,
-            'google_id' => $googleId,
-        ]);
-        $user->forceFill(['email_verified_at' => now()]);
-        $this->userRepository->save($user);
-
-        return $user;
-    }
-
-    private function recoverFromUniqueConstraintViolation(string $googleId, string $email, bool $lowercaseUsernames): ?User
-    {
-        $userByGoogleId = $this->userRepository->findByGoogleId($googleId);
-        $userByEmail = $this->userRepository->findByEmail($email);
-
-        if ($userByGoogleId === null && $userByEmail !== null && $userByEmail->google_id === null) {
-            throw new GoogleLinkConfirmationPendingException($userByEmail, $googleId);
-        }
-
-        $user = $userByGoogleId ?? $userByEmail;
-
-        if ($user === null) {
-            return null;
-        }
-
-        return $this->syncGoogleAccount($user, $googleId, $lowercaseUsernames, $email);
-    }
-
-    private function syncGoogleAccount(User $user, string $googleId, bool $lowercaseUsernames, string $email): User
-    {
-        if ($user->google_id !== null && $user->google_id !== $googleId) {
+        if ($user->google_id !== $googleId) {
             throw new GoogleAuthException(__('auth.google.email_taken'));
         }
 
         // Google ID の一致はログインの根拠になるが、メールの所有を示すのは同じアドレスのときだけ。
         // 違うアドレスを確認済みにしたり、本人が設定画面で変えたアドレスを書き戻したりしない。
         if (EmailAddress::same($user->email, $email)) {
-            if ($user->email_verified_at === null) {
-                $user->forceFill(['email_verified_at' => now()]);
-            }
-
-            if ($lowercaseUsernames && $user->email !== $email) {
-                $user->email = $email;
-            }
+            $user->email_verified_at ??= now()->toImmutable();
+            $user->email = EmailAddress::normalize($user->email);
         }
 
-        if ($user->isDirty()) {
-            $this->userRepository->save($user);
-        }
+        $this->userRepository->save($user);
 
         return $user;
     }
@@ -230,18 +159,5 @@ class GoogleAuthService implements GoogleAuthServiceContract
         $trimmed = preg_replace('/^\s++|\s++$/u', '', (string) $name) ?? '';
 
         return $trimmed !== '' ? $trimmed : $email;
-    }
-
-    /**
-     * @param  Collection<int, User>  $candidates
-     */
-    private function findCandidateByEmail(Collection $candidates, string $email, bool $lowercaseUsernames): ?User
-    {
-        if ($lowercaseUsernames) {
-            // 大小混在の既存値はDBのCI一意制約を経てリカバリ経路で照合される。
-            return $candidates->firstWhere('email', $email);
-        }
-
-        return $candidates->first(fn (User $user): bool => EmailAddress::same($user->email, $email));
     }
 }

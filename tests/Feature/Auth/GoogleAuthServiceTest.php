@@ -117,7 +117,7 @@ describe('Google 認証サービス', function () {
         Mail::assertSent(LinkGoogleAccountMail::class);
     });
 
-    it('lowercase usernamesが有効でレガシーな大小混在メールの既存ユーザーがいる場合は一意制約リカバリ経由で連携確認待ちになる', function () {
+    it('lowercase usernamesが有効でレガシーな大小混在メールの既存ユーザーがいる場合も連携確認待ちになる', function () {
         Mail::fake();
         config(['fortify.lowercase_usernames' => true]);
 
@@ -138,73 +138,19 @@ describe('Google 認証サービス', function () {
         Mail::assertSent(LinkGoogleAccountMail::class);
     });
 
-    it('既存 google_id ユーザーをそのまま返す', function () {
+    it('変わったところのない連携済みユーザーは、何も変えずにログインさせる', function () {
         $existing = User::factory()->create([
             'google_id' => 'google-789',
             'email' => 'googleuser@example.com',
-        ]);
-
-        $service = app(GoogleAuthService::class);
-        $user = $service->findOrCreate('google-789', 'googleuser@example.com', 'Google User');
-
-        expect($user->id)->toBe($existing->id);
-        $this->assertDatabaseCount('users', 1);
-    });
-
-    it('変わったところのない連携済みユーザーのログインでは何も保存しない', function () {
-        $existing = User::factory()->create([
-            'google_id' => 'google-789',
-            'email' => 'googleuser@example.com',
-        ]);
-        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-            findCandidates: fn (): Collection => collect([$existing]),
-        ));
+            'email_verified_at' => now()->subDay(),
+        ])->refresh();
+        $attributes = $existing->getAttributes();
 
         $user = app(GoogleAuthService::class)->findOrCreate('google-789', 'googleuser@example.com', 'Google User');
 
-        expect($user->is($existing))->toBeTrue();
-    });
-
-    it('lowercase usernames が無効なら、候補のメールアドレスを大文字小文字を区別せずに照合する', function () {
-        Mail::fake();
-        config(['fortify.lowercase_usernames' => false]);
-        $existing = User::factory()->create(['email' => 'Mixed.Case@Example.COM', 'google_id' => null]);
-        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-            findCandidates: fn (): Collection => collect([$existing]),
-        ));
-
-        expect(fn () => app(GoogleAuthService::class)->findOrCreate('google-mixed', 'mixed.case@example.com', 'User'))
-            ->toThrow(GoogleLinkConfirmationPendingException::class);
-    });
-
-    it('lowercase usernames が有効なら、候補のメールアドレスを保存された表記のまま照合する', function () {
-        Mail::fake();
-        config(['fortify.lowercase_usernames' => true]);
-        $mixedCase = User::factory()->create(['email' => 'Mixed.Case@Example.COM', 'google_id' => null]);
-        $saved = null;
-        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-            findCandidates: fn (): Collection => collect([$mixedCase]),
-            save: function (User $user) use (&$saved): void {
-                $saved = $user;
-            },
-        ));
-
-        $user = app(GoogleAuthService::class)->findOrCreate('google-mixed', 'mixed.case@example.com', 'User');
-
-        expect($user)->toBe($saved)
-            ->and($user->is($mixedCase))->toBeFalse();
-    });
-
-    it('lowercase usernames が有効でも、表記が一致する候補は連携の確認待ちにする', function () {
-        Mail::fake();
-        config(['fortify.lowercase_usernames' => true]);
-        $existing = User::factory()->create(['email' => 'owner@example.com', 'google_id' => null]);
-        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-            findCandidates: fn (): Collection => collect([$existing]),
-        ));
-
-        expect(fn () => app(GoogleAuthService::class)->findOrCreate('google-owner', 'owner@example.com', 'User'))
-            ->toThrow(GoogleLinkConfirmationPendingException::class);
+        expect($user->is($existing))->toBeTrue()
+            ->and($existing->refresh()->getAttributes())->toBe($attributes);
+        $this->assertDatabaseCount('users', 1);
     });
 
     it('google_id 未連携の既存ユーザーは email_verified_at が null でも確認メール待ちにする', function () {
@@ -240,13 +186,13 @@ describe('Google 認証サービス', function () {
     });
 
     it('連携済みの Google ID なら、Google のメールアドレスを別のユーザーが使っていてもそのユーザーでログインする', function () {
-        $linked = User::factory()->create([
-            'google_id' => 'google-X',
-            'email' => 'x@example.com',
-        ]);
         $other = User::factory()->create([
             'google_id' => null,
             'email' => 'y@example.com',
+        ]);
+        $linked = User::factory()->create([
+            'google_id' => 'google-X',
+            'email' => 'x@example.com',
         ]);
 
         $user = app(GoogleAuthService::class)->findOrCreate('google-X', 'y@example.com', 'User');
@@ -254,80 +200,6 @@ describe('Google 認証サービス', function () {
         expect($user->is($linked))->toBeTrue()
             ->and($linked->refresh()->email)->toBe('x@example.com')
             ->and($other->refresh()->google_id)->toBeNull();
-    });
-
-    it('UniqueConstraintViolationException 発生時にフォールバックで既存ユーザーを返す', function () {
-        $existing = User::factory()->create([
-            'email' => 'race@example.com',
-            'google_id' => 'race-google',
-        ]);
-
-        // トランザクション内では先行リクエストが見えず、save が一意制約で落ちた後のフォールバックで初めて見える競合を作る。
-        $fakeRepo = new FakeUserRepository(
-            findCandidates: fn (): Collection => collect(),
-            findByGoogleId: fn (): User => $existing,
-            findByEmail: fn (): null => null,
-            save: fn () => throw testingUniqueConstraintViolation(),
-        );
-
-        app()->instance(UserRepositoryContract::class, $fakeRepo);
-        $service = app(GoogleAuthService::class);
-
-        $user = $service->findOrCreate('race-google', 'race@example.com', 'Race User');
-
-        expect($user->id)->toBe($existing->id);
-    });
-
-    it('UniqueConstraintViolationException 後に findByEmail で既存メールユーザーを取得した場合は確認メールを送信する', function () {
-        Mail::fake();
-
-        $existing = User::factory()->unverified()->create([
-            'email' => 'fallback@example.com',
-            'google_id' => null,
-        ]);
-
-        $fakeRepo = new FakeUserRepository(
-            findCandidates: fn (): Collection => collect(),
-            findByGoogleId: fn (): null => null,
-            findByEmail: fn (): User => $existing,
-            save: fn () => throw testingUniqueConstraintViolation(),
-        );
-
-        app()->instance(UserRepositoryContract::class, $fakeRepo);
-        $service = app(GoogleAuthService::class);
-
-        expect(fn () => $service->findOrCreate('new-google', 'fallback@example.com', 'Fallback User'))
-            ->toThrow(GoogleLinkConfirmationPendingException::class);
-
-        expect($existing->fresh())
-            ->google_id->toBeNull()
-            ->email_verified_at->toBeNull();
-
-        Mail::assertSent(LinkGoogleAccountMail::class);
-    });
-
-    it('UniqueConstraintViolationException 後のフォールバックでも、連携済みの Google ID のユーザーでログインする', function () {
-        $userA = User::factory()->create([
-            'google_id' => 'google-A',
-            'email' => 'a@example.com',
-        ]);
-        $userB = User::factory()->create([
-            'google_id' => null,
-            'email' => 'b@example.com',
-        ]);
-
-        // 先行トランザクションの save 後に、別のトランザクションが google_id 側と email 側を別々に作った状況を作る。
-        $fakeRepo = new FakeUserRepository(
-            findCandidates: fn (): Collection => collect(),
-            findByGoogleId: fn (): User => $userA,
-            findByEmail: fn (): User => $userB,
-            save: fn () => throw testingUniqueConstraintViolation(),
-        );
-
-        app()->instance(UserRepositoryContract::class, $fakeRepo);
-        $service = app(GoogleAuthService::class);
-
-        expect($service->findOrCreate('google-A', 'b@example.com', 'User')->is($userA))->toBeTrue();
     });
 
     it('confirmLink はメール未確認のアカウントへ連携してメール認証済みにし、既存のパスワード・パスキー・セッションを無効にする', function () {
@@ -476,89 +348,12 @@ describe('Google 認証サービス', function () {
         expect($findCandidatesWithLock)->toBeTrue();
     });
 
-    describe('リンク確認の競合と異常系', function () {
-        it('google_id 連携保存がユニーク制約で競合しても同じユーザーへ連携済みなら true になる', function () {
-            $existing = User::factory()->unverified()->create([
-                'email' => 'race-confirm@example.com',
-                'google_id' => null,
-            ]);
+    it('confirmLink は、別のユーザーに連携済みの Google アカウントを連携せず false を返す', function () {
+        User::factory()->create(['google_id' => 'google-linked']);
+        $user = User::factory()->create(['email' => 'confirm@example.com', 'google_id' => null]);
 
-            $saveCount = 0;
-            $fakeRepo = new FakeUserRepository(
-                find: fn (): User => $existing,
-                findByGoogleId: fn (): User => $existing,
-                save: function () use (&$saveCount): void {
-                    $saveCount++;
-
-                    throw testingUniqueConstraintViolation();
-                },
-            );
-
-            app()->instance(UserRepositoryContract::class, $fakeRepo);
-            $service = app(GoogleAuthService::class);
-
-            expect($service->confirmLink((string) $existing->getKey(), 'race-google', 'race-confirm@example.com', '0'))->toBeTrue()
-                ->and($saveCount)->toBe(1);
-        });
-
-        it('google_id 連携保存がユニーク制約で競合し、同じユーザーへ連携されていなければ false になる', function (Closure $linked) {
-            $existing = User::factory()->create(['email' => 'race-confirm@example.com', 'google_id' => null]);
-            $linkedUser = $linked();
-            app()->instance(UserRepositoryContract::class, new FakeUserRepository(
-                find: fn (): User => $existing,
-                findByGoogleId: fn (): ?User => $linkedUser,
-                save: fn () => throw testingUniqueConstraintViolation(),
-            ));
-
-            expect(app(GoogleAuthService::class)->confirmLink((string) $existing->getKey(), 'race-google', 'race-confirm@example.com', '0'))->toBeFalse();
-        })->with([
-            '別のユーザーへ連携済み' => [fn (): User => User::factory()->create(['google_id' => 'race-google'])],
-            'どのユーザーにも連携されていない' => [fn (): null => null],
-        ]);
-    });
-
-    describe('ユニーク制約競合からの回復失敗', function () {
-        it('既存ユーザーを回復できないユニーク制約競合が続く場合ログを出して GoogleAuthException になる', function () {
-            $saveCount = 0;
-            $googleIdLookupCount = 0;
-            $emailLookupCount = 0;
-
-            $fakeRepo = new FakeUserRepository(
-                findCandidates: fn (): Collection => collect(),
-                findByGoogleId: function () use (&$googleIdLookupCount): null {
-                    $googleIdLookupCount++;
-
-                    return null;
-                },
-                findByEmail: function () use (&$emailLookupCount): null {
-                    $emailLookupCount++;
-
-                    return null;
-                },
-                save: function () use (&$saveCount): void {
-                    $saveCount++;
-                    expect($saveCount)->toBeLessThanOrEqual(5);
-
-                    throw testingUniqueConstraintViolation();
-                },
-            );
-
-            Log::shouldReceive('warning')
-                ->once()
-                ->with('Google OAuth: UniqueConstraintViolationException but user not found.', [
-                    'google_id' => 'retry-google',
-                ]);
-
-            app()->instance(UserRepositoryContract::class, $fakeRepo);
-            $service = app(GoogleAuthService::class);
-
-            expect(fn () => $service->findOrCreate('retry-google', 'retry@example.com', 'Retry User'))
-                ->toThrow(GoogleAuthException::class, 'Google認証に失敗しました。もう一度お試しください。');
-
-            expect($saveCount)->toBe(5)
-                ->and($googleIdLookupCount)->toBe(5)
-                ->and($emailLookupCount)->toBe(5);
-        });
+        expect(app(GoogleAuthService::class)->confirmLink((string) $user->getKey(), 'google-linked', 'confirm@example.com', '0'))->toBeFalse()
+            ->and($user->refresh()->google_id)->toBeNull();
     });
 
     describe('既存 Google アカウントの同期', function () {

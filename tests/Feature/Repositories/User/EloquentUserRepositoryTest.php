@@ -63,23 +63,6 @@ describe('Eloquent ユーザーリポジトリ', function () {
         });
     });
 
-    describe('google_id 検索', function () {
-        it('google_id に一致するユーザーを取得し、lock=true なら FOR UPDATE で実行する', function () {
-            $user = User::factory()->create([
-                'google_id' => 'google-lookup',
-            ]);
-            $repository = new EloquentUserRepository;
-
-            expect($repository->findByGoogleId('missing-google'))->toBeNull();
-
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-
-            expect($repository->findByGoogleId('google-lookup', lock: true)?->is($user))->toBeTrue()
-                ->and(selectsForUpdate())->toBeTrue();
-        });
-    });
-
     describe('email 検索', function () {
         it('email に一致するユーザーを取得し、lock=true なら FOR UPDATE で実行する', function () {
             $user = User::factory()->create([

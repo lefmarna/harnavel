@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Database\Factories\UserFactory;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
@@ -67,16 +66,6 @@ pest()->tia()->watch(['scripts/**' => 'tests/Feature/Scripts']);
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-function testingUniqueConstraintViolation(): UniqueConstraintViolationException
-{
-    return new UniqueConstraintViolationException(
-        'testing',
-        'INSERT INTO `users`',
-        [],
-        new PDOException('Integrity constraint violation')
-    );
-}
 
 /**
  * 前のリクエストで読み込んだユーザーとセッションを忘れ、次のリクエストを別プロセスが受けた状態から始める。

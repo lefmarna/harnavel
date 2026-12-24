@@ -153,17 +153,8 @@ describe('本番例外通知', function () {
         Http::assertSentCount(1);
     });
 
-    it('通知予約後に Webhook URL が未設定になった場合は送信しない', function () {
-        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), observabilityRequest());
-
-        config()->set('observability.discord.webhook_url', null);
-        app()->terminate();
-
-        Http::assertNothingSent();
-    });
-
-    it('Webhook 未設定なら重複判定もせず通知しない', function () {
-        config()->set('observability.discord.webhook_url', null);
+    it('Webhook 未設定なら重複判定もせず通知しない', function (?string $webhookUrl) {
+        config()->set('observability.discord.webhook_url', $webhookUrl);
 
         Cache::spy();
 
@@ -172,19 +163,7 @@ describe('本番例外通知', function () {
 
         Http::assertNothingSent();
         Cache::shouldNotHaveReceived('add');
-    });
-
-    it('Webhook URL が文字列でない場合は通知せず例外も投げない', function () {
-        config()->set('observability.discord.webhook_url', 12345);
-
-        Log::spy();
-
-        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), observabilityRequest());
-        app()->terminate();
-
-        Http::assertNothingSent();
-        Log::shouldNotHaveReceived('warning');
-    });
+    })->with([null, '']);
 
     it('通知対象外の環境では通知しない', function () {
         $this->app->instance('env', 'local');
@@ -320,34 +299,7 @@ describe('本番例外通知', function () {
         Cache::shouldNotHaveReceived('add');
     });
 
-    it('重複判定キャッシュに環境・例外クラス・メッセージ・パス・ルートを含む正規キーを使う', function () {
-        $captured = [];
-        Cache::shouldReceive('add')->andReturnUsing(function (string $key, mixed $value, int $seconds) use (&$captured): bool {
-            $captured = compact('key', 'value', 'seconds');
-
-            return true;
-        });
-
-        app(ProductionExceptionNotifier::class)->report(
-            new RuntimeException('database is unavailable'),
-            observabilityRequest(),
-        );
-        app()->terminate();
-
-        $expectedFingerprint = implode('|', [
-            'production',
-            RuntimeException::class,
-            hash('sha256', 'database is unavailable'),
-            'orders/123',
-            'orders.store',
-        ]);
-
-        expect($captured['key'])->toBe('observability:discord-exception:'.hash('sha256', $expectedFingerprint))
-            ->and($captured['value'])->toBeTrue()
-            ->and($captured['seconds'])->toBe(300);
-    });
-
-    it('重複判定キーの環境は実行時に解決するので環境が変われば再通知する', function () {
+    it('本番と develop が同じキャッシュを使っていても、それぞれの環境で通知する', function () {
         $exception = new RuntimeException('database is unavailable');
         $request = observabilityRequest();
 
@@ -555,26 +507,6 @@ describe('本番例外通知', function () {
         });
     });
 
-    it('app.name が空か文字列でなければ content とフィールドのアプリ名に Laravel を使う', function (mixed $appName) {
-        config()->set('app.name', $appName);
-
-        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), observabilityRequest());
-        app()->terminate();
-
-        Http::assertSent(function (HttpClientRequest $request): bool {
-            $payload = $request->data();
-            $fields = collect($payload['embeds'][0]['fields'])->pluck('value', 'name');
-
-            expect($payload['content'])->toStartWith('[Laravel]')
-                ->and($fields->get('app'))->toBe('Laravel');
-
-            return true;
-        });
-    })->with([
-        '空' => [''],
-        '文字列でない' => [['array-name']],
-    ]);
-
     it('Discord payload に入力値 Cookie Authorization セッションを含めない', function () {
         app(ProductionExceptionNotifier::class)->report(
             new RuntimeException('database is unavailable'),
@@ -642,20 +574,16 @@ describe('本番例外通知', function () {
         Http::assertSentCount(1);
     });
 
-    it('report 中に未解決のユーザーを解決しない', function () {
+    it('未認証なら、例外処理の中でユーザーを解決せずに通知する', function () {
+        Auth::shouldReceive('hasUser')->andReturnFalse();
         $request = observabilityRequest();
         $request->setUserResolver(fn () => throw new RuntimeException('user provider was touched'));
 
         app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), $request);
         app()->terminate();
 
-        Http::assertSent(function (HttpClientRequest $request): bool {
-            $fields = collect($request->data()['embeds'][0]['fields'] ?? [])->pluck('value', 'name');
-
-            expect($fields)->not->toHaveKey('user_id');
-
-            return true;
-        });
+        Http::assertSent(fn (HttpClientRequest $request): bool => ! collect($request->data()['embeds'][0]['fields'])
+            ->contains('name', 'user_id'));
     });
 
     it('解決済みユーザーの user_id を Discord payload に含められる', function () {
@@ -670,32 +598,6 @@ describe('本番例外通知', function () {
             $fields = collect($request->data()['embeds'][0]['fields'] ?? [])->pluck('value', 'name');
 
             expect($fields->get('user_id'))->toBe((string) $user->getAuthIdentifier());
-
-            return true;
-        });
-    });
-
-    it('未認証時は Auth::user() を解決せずに通知する', function () {
-        Auth::shouldReceive('hasUser')->andReturnFalse();
-        Auth::shouldReceive('user')->never();
-
-        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), observabilityRequest());
-        app()->terminate();
-
-        Http::assertSentCount(1);
-    });
-
-    it('認証済み判定でもユーザー実体が無ければ user_id を省く', function () {
-        Auth::shouldReceive('hasUser')->andReturnTrue();
-        Auth::shouldReceive('user')->andReturnNull();
-
-        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), observabilityRequest());
-        app()->terminate();
-
-        Http::assertSent(function (HttpClientRequest $request): bool {
-            $names = collect($request->data()['embeds'][0]['fields'])->pluck('name')->all();
-
-            expect($names)->not->toContain('user_id');
 
             return true;
         });

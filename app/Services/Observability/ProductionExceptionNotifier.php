@@ -23,17 +23,18 @@ class ProductionExceptionNotifier
     public function report(Throwable $exception, ?Request $request = null): void
     {
         try {
-            if (! $this->shouldNotify($exception)) {
-                return;
-            }
+            $webhookUrl = config('observability.discord.webhook_url');
 
-            if (! $this->reserveNotificationSlot($exception, $request)) {
+            if (! is_string($webhookUrl)
+                || $webhookUrl === ''
+                || ! $this->shouldNotify($exception)
+                || ! $this->reserveNotificationSlot($exception, $request)) {
                 return;
             }
 
             $payload = $this->payload($exception, $request);
 
-            app()->terminating(fn () => $this->send($payload));
+            app()->terminating(fn () => $this->send($webhookUrl, $payload));
         } catch (Throwable $notifierException) {
             try {
                 Log::warning('Discord exception notification was skipped.', [
@@ -50,10 +51,6 @@ class ProductionExceptionNotifier
             return false;
         }
 
-        if (! $this->webhookUrl()) {
-            return false;
-        }
-
         // 回数制限の拒否は総当たりや大量登録の兆候なので、500系でなくても知らせる。
         return $exception instanceof ThrottleRequestsException || $this->statusCode($exception) >= 500;
     }
@@ -67,7 +64,7 @@ class ProductionExceptionNotifier
         }
 
         try {
-            return Cache::add($this->deduplicationKey($exception, $request), true, $seconds);
+            return Cache::add($this->deduplicationKey($exception, $request), $exception::class, $seconds);
         } catch (Throwable) {
             return true;
         }
@@ -76,14 +73,8 @@ class ProductionExceptionNotifier
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function send(array $payload): void
+    private function send(string $webhookUrl, array $payload): void
     {
-        $webhookUrl = $this->webhookUrl();
-
-        if (! $webhookUrl) {
-            return;
-        }
-
         try {
             Http::timeout(Config::float('observability.discord.timeout'))
                 ->connectTimeout(Config::float('observability.discord.connect_timeout'))
@@ -101,22 +92,21 @@ class ProductionExceptionNotifier
      */
     private function payload(Throwable $exception, ?Request $request): array
     {
+        $appName = Config::string('app.name');
         $requestId = $this->requestId($request);
-        $statusCode = $this->statusCode($exception);
-
         $title = ucfirst(app()->environment()).' exception';
 
         return [
-            'content' => sprintf('[%s][%s] %s: %s', $this->appName(), $requestId, $title, $exception::class),
+            'content' => sprintf('[%s][%s] %s: %s', $appName, $requestId, $title, $exception::class),
             'embeds' => [
                 [
                     'title' => $title,
                     'color' => 15_141_160,
                     'fields' => $this->fields([
-                        'app' => $this->appName(),
+                        'app' => $appName,
                         'request_id' => $requestId,
                         'environment' => app()->environment(),
-                        'status' => $statusCode,
+                        'status' => $this->statusCode($exception),
                         'exception' => $exception::class,
                         'method' => $request?->method(),
                         'url' => $request !== null ? SensitiveUrl::redact($request) : null,
@@ -159,7 +149,7 @@ class ProductionExceptionNotifier
     {
         $isMailFailure = $exception instanceof TransportExceptionInterface;
 
-        $fingerprint = implode('|', [
+        $hash = hash('sha256', implode('|', [
             app()->environment(),
             $exception::class,
             // DB の例外は値ごとに、SMTP の応答は宛先ごとにメッセージが変わるため、同じ経路の障害としてまとめる。
@@ -168,9 +158,9 @@ class ProductionExceptionNotifier
             // ルートのテンプレートでまとめる。
             $exception instanceof ThrottleRequestsException || $isMailFailure ? $request?->route()?->uri() : $request?->path(),
             $request?->route()?->getName(),
-        ]);
+        ]));
 
-        return 'observability:discord-exception:'.hash('sha256', $fingerprint);
+        return "observability:discord-exception:{$hash}";
     }
 
     private function statusCode(Throwable $exception): int
@@ -187,13 +177,6 @@ class ProductionExceptionNotifier
         return is_string($requestId) && $requestId !== '' ? $requestId : 'unavailable';
     }
 
-    private function webhookUrl(): ?string
-    {
-        $webhookUrl = config('observability.discord.webhook_url');
-
-        return is_string($webhookUrl) ? $webhookUrl : null;
-    }
-
     private function userAgent(?Request $request): ?string
     {
         $userAgent = $request?->userAgent();
@@ -203,19 +186,6 @@ class ProductionExceptionNotifier
 
     private function userId(): int|string|null
     {
-        if (! Auth::hasUser()) {
-            return null;
-        }
-
-        $userId = Auth::user()?->getAuthIdentifier();
-
-        return is_int($userId) || is_string($userId) ? $userId : null;
-    }
-
-    private function appName(): string
-    {
-        $appName = config('app.name');
-
-        return is_string($appName) && $appName !== '' ? $appName : 'Laravel';
+        return Auth::hasUser() ? Auth::id() : null;
     }
 }

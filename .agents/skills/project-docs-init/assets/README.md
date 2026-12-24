@@ -17,7 +17,7 @@
 
 ## 前提環境
 
-- Orca / Docker Compose / `mise` / `rsync`（配備のテストで使います）
+- Orca / Docker Compose / `mise` / `jq` / `rsync`（`jq` と `rsync` は単体テストで使います）
 - [`cf`](https://developers.cloudflare.com/cf/get-started/)（配備した環境の Cloudflare 設定の確認で使います。[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します）
 
 <!-- app:development:start -->
@@ -28,7 +28,7 @@
 
 1. 主 checkout を Orca に登録します（共有 DB のデータ保存先のため移動・削除しない）。
 2. 作業ごとに worktree を作成します（分岐元は `develop`、ない場合は `main`。詳細は [ブランチ運用](docs/branches-and-ci.md)）。`orca.yaml` が自動で `mise run setup` を実行します（手動実行も可）。
-3. 接続先 URL を確認し、フロントエンド変更時のみ Vite を起動します（二重起動は `public/hot` が消えるため避ける）。Cookie はポートで分離されないため、worktree ごとにブラウザプロファイルを分けます（[Worktree development](docs/worktree-development.md)）。
+3. 接続先 URL を確認し、フロントエンド変更時のみ Vite を起動します。Cookie はポートで分離されないため、worktree ごとにブラウザプロファイルを分けます（[Worktree development](docs/worktree-development.md)）。
 
 ```bash
 mise run dev:info

@@ -240,6 +240,38 @@ describe("配備後のコマンド", function () {
       "a failed maintenance command must short-circuit the migration; keep the chain &&-linked",
     );
   });
+
+  it("起動できないコードで初回の配備が失敗しても、次の配備を進められる", function () {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-first-failure-"));
+    const target = path.join(tmp, "target");
+    const run = (name: string) =>
+      spawnSync("bash", ["-e", "-c", runOf(name)], {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          PATH: `${tmp}:${process.env.PATH}`,
+          DEPLOY_DIRECTORY: target,
+          MAINTENANCE_CHECK: jobs.deploy?.env?.MAINTENANCE_CHECK ?? "",
+        },
+      }).status;
+
+    try {
+      fs.writeFileSync(
+        path.join(tmp, "ssh"),
+        '#!/usr/bin/env bash\nexec bash -c "${2//\\/usr\\/bin\\/php8.5/false}"\n',
+        { mode: 0o755 },
+      );
+      fs.writeFileSync(path.join(tmp, "sleep"), "#!/usr/bin/env bash\n", { mode: 0o755 });
+      fs.mkdirSync(path.join(target, "vendor"), { recursive: true });
+      fs.writeFileSync(path.join(target, "artisan"), "");
+      fs.writeFileSync(path.join(target, "vendor/autoload.php"), "");
+
+      assert.equal(run("Run post-deploy commands"), 1);
+      assert.equal(run("Enable maintenance mode"), 0);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
 
 // リダイレクトや 204、キャッシュ応答を正常扱いにすると配備失敗を見逃すため、HTTP 200 かつオリジン応答だけを受理する。

@@ -497,21 +497,23 @@ jobs:
           DEPLOY_DIRECTORY: ${{ secrets.DEPLOY_DIRECTORY }}
         run: |
           # 途中で失敗した migration の再実行で部分変更や後続エラーを増やさないよう、サーバ上の失敗は再試行しない。
-          # PHP は致命的エラーでも 255 を返すため、サーバ上の失敗は || exit 1 で 1 にそろえる。
+          # PHP は致命的エラーでも 255 を返すため、サーバ上の失敗は exit 1 で 1 にそろえる。
+          # 失敗時にメンテナンス状態でなければ autoload.php を消し、次の配備が壊れたコードを起動しないようにする。
           # 再試行するのは SSH が終了コード 255 を返した場合だけ。実行途中の通信切断も含むため、
           # コマンドが再実行される可能性は残る。
           for attempt in 1 2 3; do
             status=0
             # shellcheck disable=SC2029
             ssh xserver \
-              "cd -- \"$DEPLOY_DIRECTORY\" && \
+              "cd -- \"$DEPLOY_DIRECTORY\" && { \
               /usr/bin/php8.5 ~/opt/bin/composer-2.11.4 install --no-dev --no-interaction --optimize-autoloader && \
               /usr/bin/php8.5 artisan down --render='errors::503' --retry=60 && \
               $MAINTENANCE_CHECK && \
               /usr/bin/php8.5 artisan config:cache && \
               /usr/bin/php8.5 artisan route:cache && \
               /usr/bin/php8.5 artisan view:cache && \
-              /usr/bin/php8.5 artisan migrate --force || exit 1" || status=$?
+              /usr/bin/php8.5 artisan migrate --force || \
+              { $MAINTENANCE_CHECK || rm -f vendor/autoload.php; exit 1; }; }" || status=$?
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
@@ -606,6 +608,8 @@ jobs:
           if [ -n "$number" ]; then
             gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$RUN_URL"
           else
+            # Organization の所有では担当者にできないため、担当者なしで作る。
             gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
-              --title "$title" --body "$RUN_URL"
+              --title "$title" --body "$RUN_URL" ||
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$RUN_URL"
           fi

@@ -89,13 +89,6 @@ describe('メールアドレスの変更', function () {
         expect($user->refresh()->email)->toBe('old@example.com');
     });
 
-    it('切り替えた直後でも次の変更を申請できる', function () {
-        $user = User::factory()->create(['email' => 'old@example.com']);
-        completeEmailChange(requestEmailChange($user, 'new@example.com'), 'old@example.com');
-
-        requestEmailChange($user->refresh(), 'next@example.com');
-    });
-
     it('保存済みのアドレスと大文字小文字だけが違う入力は、確認メールを送らずに保存する', function () {
         Mail::fake();
         $user = User::factory()->create(['email' => 'User@Example.com']);

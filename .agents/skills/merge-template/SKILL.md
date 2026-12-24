@@ -35,7 +35,7 @@ Special cases:
   updated. Delete `README.en.md`, Harnavel's English introduction: git adds it without a conflict on
   the first pull and reports a modify/delete conflict on later ones.
 - **Calibration points**: shared specs reach app pages only through `home` in `config/fortify.php`,
-  `HOME_URL`, `PROTECTED_PATH`, and `SETTINGS_PATHS` in `e2e/support/auth.ts`, and
+  `HOME_URL`, `REGISTERED_URL`, `PROTECTED_PATH`, and `SETTINGS_PATHS` in `e2e/support/auth.ts`, and
   `getProtectedPage()` and `settingsUrl()` in `tests/Pest.php`, and `replaceSiteDescription()` in
   `tests/Feature/SeoMetaContractTest.php`. Keep the app's values, and assert through them
   (`config('fortify.home')`, never a literal route).

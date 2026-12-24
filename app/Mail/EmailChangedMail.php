@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Config;
 
 class EmailChangedMail extends Mailable
 {
     public function build(): self
     {
-        $appName = config('app.display_name', config('app.name'));
-        $appName = is_string($appName) ? $appName : 'Laravel';
+        $appName = Config::string('app.display_name');
 
         return $this
             ->subject(__('mail.email_changed.subject', ['app' => $appName]))

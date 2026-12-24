@@ -30,18 +30,9 @@ run = "node scripts/dev-environment.ts env"
 description = "Setup backend (requires running containers)"
 run = "node scripts/dev-environment.ts backend"
 
-[tasks.build]
-description = "Build docker containers"
-depends = ["setup:env"]
-run = "docker compose build"
-
 [tasks.up]
 description = "Start docker containers"
 run = "node scripts/dev-environment.ts up"
-
-[tasks.stop]
-description = "Stop docker containers"
-run = "docker compose stop"
 
 [tasks.down]
 description = "Remove this Worktree's containers (shared DB and cache are preserved)"

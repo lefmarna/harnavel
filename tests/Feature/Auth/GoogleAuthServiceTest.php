@@ -10,8 +10,10 @@ use App\Repositories\User\EloquentUserRepository;
 use App\Repositories\User\UserRepositoryContract;
 use App\Services\GoogleAuth\GoogleAuthService;
 use App\Support\EmailAddress;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\Support\FakeUserRepository;
@@ -370,6 +372,31 @@ describe('Google 認証サービス', function () {
     })->with([
         '同じ Google アカウントで登録された' => ['race-google', null],
         '同じメールアドレスで登録された' => [null, GoogleLinkConfirmationPendingException::class],
+    ]);
+
+    it('ほかの登録とのデッドロックは、5回まで試し直す', function (int $deadlocks, bool $succeeds) {
+        $searches = 0;
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
+            findCandidates: function () use (&$searches, $deadlocks): Collection {
+                return $searches++ < $deadlocks
+                    ? throw new QueryException('mysql', 'select', [], new PDOException('Deadlock found when trying to get lock'))
+                    : collect();
+            },
+            save: function (): void {},
+        ));
+        $signIn = fn (): User => app(GoogleAuthService::class)->findOrCreate('deadlock-google', 'deadlock@example.com', 'New');
+
+        // RefreshDatabase のトランザクションの中では、Laravel はデッドロックを試し直さない。
+        DB::rollBack();
+
+        $succeeds
+            ? expect($signIn()->email)->toBe('deadlock@example.com')
+            : expect($signIn)->toThrow(QueryException::class);
+
+        DB::beginTransaction();
+    })->with([
+        '4回続いた後に作れたら、ログインさせる' => [4, true],
+        '5回続いたら、失敗させる' => [5, false],
     ]);
 
     it('confirmLink は、別のユーザーに連携済みの Google アカウントを連携せず false を返す', function () {

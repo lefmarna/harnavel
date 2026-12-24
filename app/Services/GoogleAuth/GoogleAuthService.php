@@ -30,7 +30,7 @@ class GoogleAuthService implements GoogleAuthServiceContract
             $googleId,
             EmailAddress::normalize($email),
             $this->normalizeName($name, $email),
-        ));
+        ), attempts: 5);
 
         try {
             try {

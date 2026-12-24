@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
@@ -160,13 +159,13 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', function (Request $request) {
             $usernameInput = $request->input(Fortify::username(), '');
-            $username = Str::transliterate(Str::lower(is_string($usernameInput) ? $usernameInput : ''));
+            $account = AccountLoginThrottle::key(is_string($usernameInput) ? $usernameInput : '');
             $ip = $request->ip() ?? '';
 
             return [
-                Limit::perMinute(5)->by($username.'|'.$ip),
+                Limit::perMinute(5)->by($account.'|'.$ip),
                 // IP を分散させた同じアカウントへの総当たりを抑える。本人を締め出しにくいよう失敗だけを数える。
-                Limit::perHour(20)->by(AccountLoginThrottle::key($username))->after(fn (): bool => ! Auth::check()),
+                Limit::perHour(20)->by($account)->after(fn (): bool => ! Auth::check()),
             ];
         });
 

@@ -42,6 +42,7 @@ function workspace() {
   return {
     change,
     revert,
+    read: (file: string) => readFileSync(path.join(repo, file), "utf8"),
     command,
     commit: () => {
       git("add", "-A");
@@ -170,6 +171,30 @@ describe("停止前の検証", function () {
     assert.equal(stop().decision, "block");
     container(0);
     assert.deepEqual(stop(), {});
+  });
+
+  it("自動で直すのは変更したファイルだけで、削除だけの変更でもほかのファイルを書き換えない", function () {
+    const { change, command, commit, container, read, revert, stop } = workspace();
+    container(0);
+    // 本物と同じく、ファイルを渡されなければ全体を書き換える。
+    command(
+      "pnpm",
+      `test "$1" = exec || test "$1" = lint:fix || test "$1" = format || exit 0
+      files=$(for arg in "$@"; do test ! -f "$arg" || echo "$arg"; done)
+      for file in \${files:-*.ts}; do echo fixed > "$file"; done`,
+    );
+    change("other.ts", "untouched");
+    commit();
+
+    change("edited.ts", "edited");
+    stop();
+    assert.equal(read("edited.ts"), "fixed\n");
+    assert.equal(read("other.ts"), "untouched");
+
+    commit();
+    revert();
+    stop();
+    assert.equal(read("other.ts"), "untouched");
   });
 
   it("PHP を変えたら、画面から使うルートを作り直してから型を確かめる", function () {

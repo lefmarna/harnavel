@@ -69,9 +69,14 @@ async function main() {
   }
 
   if (changed.length > 0) {
-    // 自動で直す。直せなかったものは、後の検査が報告する。
-    run(["pnpm", "lint:fix"], repo);
-    run(["pnpm", "format"], repo);
+    // 直せなかったものは、後の検査が報告する。ファイルを渡さないと、変更していないファイルまで書き換える。
+    const existing = changed.filter((file) => existsSync(join(repo, file)));
+
+    if (existing.length > 0) {
+      const target = ["--no-error-on-unmatched-pattern", ...existing];
+      run(["pnpm", "exec", "vp", "lint", "--fix", ...target], repo);
+      run(["pnpm", "exec", "vp", "fmt", ...target], repo);
+    }
 
     if (dockerReady && changed.some((file) => file.endsWith(".php"))) {
       tasks.push(await runAsync(["mise", "run", "pint"], repo, "Pint"));

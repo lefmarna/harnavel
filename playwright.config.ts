@@ -24,19 +24,12 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: 0,
   workers: 1,
-  reporter: isCI
-    ? [
-        ["github"],
-        ["html", { open: "never", outputFolder: "playwright-report" }],
-        ["json", { outputFile: "playwright-report/results.json" }],
-        ["./e2e/page-coverage-reporter.ts"],
-      ]
-    : [
-        ["list"],
-        ["html", { open: "never", outputFolder: "playwright-report" }],
-        ["json", { outputFile: "playwright-report/results.json" }],
-        ["./e2e/page-coverage-reporter.ts"],
-      ],
+  reporter: [
+    [isCI ? "github" : "list"],
+    ["html", { open: "never", outputFolder: "playwright-report" }],
+    ["json", { outputFile: "playwright-report/results.json" }],
+    ["./e2e/page-coverage-reporter.ts"],
+  ],
   use: {
     baseURL: E2E_APP_URL,
     trace: "retain-on-failure",

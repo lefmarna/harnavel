@@ -33,8 +33,7 @@ export async function assertViteDevAssets(
       "public/hot がないため、Laravel は dev server ではなく public/build のビルド済みアセットを参照します。" +
         "E2E が現在のソースを検証できない（未ビルドなら manifest が見つからず全ページがエラーになる）" +
         "ため中止しました。" +
-        " `pnpm dev` を再起動してください（vite の二重起動はポート衝突で終了する側が" +
-        " public/hot を削除するため、先に起動済みのプロセスも止めてください）。",
+        " `pnpm dev` を再起動してください。",
     );
   }
 

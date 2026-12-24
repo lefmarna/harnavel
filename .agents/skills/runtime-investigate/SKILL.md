@@ -85,9 +85,9 @@ not found, use `mise exec -- xserver …`, because non-interactive shells lack m
   the whole line, so it can narrow to a subdomain but never to the apex.
 - Start at `--lines 50`, prefer `--keyword` over more lines, and quote only the lines carrying the
   finding.
-- `storage/logs/laravel.log` is unreachable from here. For a 5xx, ask the user for the Discord
-  notification (request ID, environment, exception class, HTTP details, `file:line`, never the
-  message) or the response's `X-Request-Id`, and correlate it with the code.
+- `storage/logs/laravel-<date>.log` is unreachable from here. For a 5xx, ask the user for the
+  Discord notification (request ID, environment, exception class, HTTP details, `file:line`, never
+  the message) or the response's `X-Request-Id`, and correlate it with the code.
 
 Done when the finding names the environment, the release it was checked against, and its evidence
 source. A cause in application code goes back to normal development.

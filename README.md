@@ -28,7 +28,7 @@ Harnavel（ハーナベル）は、AI エージェント向けのハーネス、
 
 ## クイックスタート
 
-前提環境は Docker Compose、`mise`、`rsync`（配備のテストで使います）です。配備した環境の Cloudflare 設定をエージェントに確認させる場合は、公式 CLI の [`cf`](https://developers.cloudflare.com/cf/get-started/) も入れ、[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します。worktree の作成には Orca を使います（`git worktree` でも代用できます）。
+前提環境は Docker Compose、`mise`、`jq`、`rsync` です（`jq` と `rsync` は単体テストで使います）。配備した環境の Cloudflare 設定をエージェントに確認させる場合は、公式 CLI の [`cf`](https://developers.cloudflare.com/cf/get-started/) も入れ、[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します。worktree の作成には Orca を使います（`git worktree` でも代用できます）。
 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git

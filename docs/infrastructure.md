@@ -91,9 +91,16 @@ cf auth create readonly --scopes zone.read zone-settings.read dns.read config-se
 - **Pass `--profile readonly` to every command.** The profile from a plain `cf auth login` can write
   to every product. A missing `readonly` profile fails rather than falling back to it; ask the user
   to sign in.
-- **First confirm that `cf auth whoami --profile readonly | jq .profile.overridden` prints `false`.**
-  `CLOUDFLARE_API_TOKEN`, even from this repository's `.env`, and the older `CF_API_TOKEN` outrank
-  the profile without failing; on `true`, ask the user to unset them.
+- **First confirm that this prints `[true,false]`:**
+
+  ```bash
+  cf auth whoami --profile readonly | jq -c '[.authenticated, .profile.overridden]'
+  ```
+
+  `whoami` exits 0 even without the profile, and `CLOUDFLARE_API_TOKEN`, even from this repository's
+  `.env`, and the older `CF_API_TOKEN` outrank it without failing; ask the user to sign in or to
+  unset them.
+
 - **The scopes leave out Transform Rules**, because reading one prints the environment's origin
   secret. Judge the rule by its effect on requests through Cloudflare: an uncached page from the app
   shows that it works, while a 403 from the origin means a missing or wrong secret, or an origin

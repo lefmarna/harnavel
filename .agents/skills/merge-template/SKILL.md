@@ -125,3 +125,6 @@ Report template choices, preserved app choices, deleted or consolidated tests, v
 dependency changes and their reasons, audit findings and maintenance follow-ups, and improvements
 that should move upstream. Prefer the safer side for security and personal data, and move shared
 tests only with the implementation they specify.
+
+Tell the user to merge the pull request with a merge commit: squash and rebase drop the template's
+history, so the next pull raises the same conflicts again.

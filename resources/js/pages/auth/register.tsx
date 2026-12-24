@@ -15,6 +15,7 @@ export default function Register() {
     <AuthLayout>
       <Form
         {...store.form()}
+        transform={(data) => ({ ...data, remember: true })}
         resetOnSuccess={["password", "password_confirmation"]}
         disableWhileProcessing
         className="flex flex-col gap-6"

@@ -30,7 +30,7 @@ The **[user guide (Wiki)](https://github.com/lefmarna/harnavel/wiki/Harnavel-Gui
 
 ## Quick start
 
-You need Docker Compose, `mise`, and `rsync` (used by deploy tests). To let agents check a deployed environment's Cloudflare settings, also install the official CLI, [`cf`](https://developers.cloudflare.com/cf/get-started/), and [sign in read-only](docs/infrastructure.md#reading-the-settings-with-cf). Worktrees are created with Orca; plain `git worktree` works too.
+You need Docker Compose, `mise`, `jq`, and `rsync` (unit tests use the last two). To let agents check a deployed environment's Cloudflare settings, also install the official CLI, [`cf`](https://developers.cloudflare.com/cf/get-started/), and [sign in read-only](docs/infrastructure.md#reading-the-settings-with-cf). Worktrees are created with Orca; plain `git worktree` works too.
 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git

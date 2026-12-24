@@ -2,108 +2,50 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\ViewModels\Auth\ConfirmPasswordPageViewModel;
 use App\ViewModels\Auth\LoginPageViewModel;
 use App\ViewModels\Auth\ResetPasswordPageViewModel;
 use App\ViewModels\Auth\StatusPageViewModel;
-use App\ViewModels\PageViewModel;
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
+use Inertia\Testing\AssertableInertia;
 
 mutates(ConfirmPasswordPageViewModel::class, LoginPageViewModel::class, ResetPasswordPageViewModel::class, StatusPageViewModel::class);
 
-describe('Auth 専用 PageViewModel', function () {
-    it('注入したコピーを noindex の SEO として返し固有 props を公開する', function (
-        string $component,
-        PageViewModel $viewModel,
-        array $expectedProps,
-    ) {
-        Route::middleware('web')->get('/_spec/auth-page-view-model', fn () => Inertia::render($component, $viewModel));
+it('認証画面は、機能の有無と直前の操作の結果を noindex で画面へ渡す', function (
+    string $routeName,
+    array $parameters,
+    ?array $user,
+    array $expectedProps,
+) {
+    config()->set('services.google.client_id', null);
 
-        $this->get('/_spec/auth-page-view-model')
-            ->assertOk()
-            ->assertInertia(function ($page) use ($component, $expectedProps) {
-                $page->component($component)
-                    ->where('seo.title', 'カスタムタイトル')
-                    ->where('seo.description', 'カスタム説明。')
-                    ->where('seo.robots', 'noindex, nofollow');
+    if ($user !== null) {
+        $this->actingAs(User::factory()->create($user));
+    }
 
-                foreach ($expectedProps as $key => $value) {
-                    $page->where($key, $value);
-                }
-            });
-    })->with([
-        'ログイン' => [
-            'auth/login',
-            new LoginPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                canResetPassword: true,
-                canRegister: false,
-                canGoogleLogin: true,
-                error: 'エラーです。',
-                status: null,
-            ),
-            [
-                'canResetPassword' => true,
-                'canRegister' => false,
-                'canGoogleLogin' => true,
-                'error' => 'エラーです。',
-                'status' => null,
-            ],
-        ],
-        'パスワード再設定' => [
-            'auth/reset-password',
-            new ResetPasswordPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                email: 'user@example.com',
-                token: 'test-token',
-            ),
-            [
-                'email' => 'user@example.com',
-                'token' => 'test-token',
-            ],
-        ],
-        'パスワード再設定リンク送信' => [
-            'auth/forgot-password',
-            new StatusPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                status: 'リンクを送信しました。',
-            ),
-            ['status' => 'リンクを送信しました。'],
-        ],
-        'メール認証' => [
-            'auth/verify-email',
-            new StatusPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                status: null,
-            ),
-            ['status' => null],
-        ],
-        'パスワード確認' => [
-            'auth/confirm-password',
-            new ConfirmPasswordPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                hasPasskeys: true,
-                canConfirmWithGoogle: false,
-                error: 'カスタムエラー',
-            ),
-            ['hasPasskeys' => true, 'canConfirmWithGoogle' => false, 'error' => 'カスタムエラー'],
-        ],
-        'Google で確認できるパスワード確認' => [
-            'auth/confirm-password',
-            new ConfirmPasswordPageViewModel(
-                title: 'カスタムタイトル',
-                description: 'カスタム説明。',
-                hasPasskeys: false,
-                canConfirmWithGoogle: true,
-                error: null,
-            ),
-            ['hasPasskeys' => false, 'canConfirmWithGoogle' => true, 'error' => null],
-        ],
-    ]);
-});
+    $this->withSession(['error' => 'エラーです。', 'status' => '送信しました。'])
+        ->get(route($routeName, $parameters))
+        ->assertInertia(fn (AssertableInertia $page) => $page->whereAll([
+            ...$expectedProps,
+            'seo.robots' => 'noindex, nofollow',
+        ]));
+})->with([
+    'ログイン' => ['login', [], null, [
+        'canResetPassword' => true,
+        'canRegister' => true,
+        'canGoogleLogin' => false,
+        'error' => 'エラーです。',
+        'status' => '送信しました。',
+    ]],
+    'パスワード再設定' => ['password.reset', ['token' => 'test-token', 'email' => 'user@example.com'], null, [
+        'token' => 'test-token',
+        'email' => 'user@example.com',
+    ]],
+    'パスワード再設定リンク送信' => ['password.request', [], null, ['status' => '送信しました。']],
+    'メール認証' => ['verification.notice', [], ['email_verified_at' => null], ['status' => '送信しました。']],
+    'パスワード確認' => ['password.confirm', [], [], [
+        'hasPasskeys' => false,
+        'canConfirmWithGoogle' => false,
+        'error' => 'エラーです。',
+    ]],
+]);

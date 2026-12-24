@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type {
@@ -10,94 +11,58 @@ import type {
 } from "@playwright/test/reporter";
 
 import {
-  coverageSkipReason,
-  findUncoveredPages,
-  hasTestFilterArg,
+  EXCLUDED_PAGES,
   INERTIA_PAGE_ANNOTATION,
+  isPartialRun,
   listInertiaPages,
-  listSpecFiles,
 } from "./page-coverage";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const PAGES_DIR = path.join(REPO_ROOT, "resources/js/pages");
-const TEST_DIR = path.join(REPO_ROOT, "e2e/tests");
+const PAGES_DIR = path.resolve(import.meta.dirname, "../resources/js/pages");
+const TEST_DIR = path.resolve(import.meta.dirname, "tests");
 
-class PageCoverageReporter implements Reporter {
-  private hasShard = false;
-  private hasTestFilter = false;
-  private executedSpecFiles = new Set<string>();
-  private scheduledTestIds = new Set<string>();
-  private readonly completedTestIds = new Set<string>();
-  private readonly visitedPages = new Set<string>();
+export default class PageCoverageReporter implements Reporter {
+  private isPartial = false;
+  private readonly visitedPages = new Set<string | undefined>();
 
-  onBegin(config: FullConfig, suite: Suite): void {
-    this.hasShard = config.shard !== null;
-    const hasConfigGrep = config.projects.some((project) => {
-      const greps = Array.isArray(project.grep) ? project.grep : [project.grep];
-      const hasCustomGrep = greps.some(
-        (pattern) => pattern.source !== ".*" || pattern.flags !== "",
-      );
-
-      return hasCustomGrep || project.grepInvert !== null;
+  onBegin({ shard }: FullConfig, suite: Suite): void {
+    this.isPartial = isPartialRun({
+      shard,
+      argv: process.argv,
+      allSpecs: fs.globSync("**/*.spec.ts", { cwd: TEST_DIR }),
+      loadedSpecs: new Set(
+        suite.allTests().map((test) => path.relative(TEST_DIR, test.location.file)),
+      ),
     });
-    this.hasTestFilter = hasConfigGrep || hasTestFilterArg(process.argv);
-
-    const tests = suite.allTests();
-    this.executedSpecFiles = new Set(tests.map((testCase) => path.resolve(testCase.location.file)));
-    this.scheduledTestIds = new Set(tests.map((testCase) => testCase.id));
   }
 
-  onTestEnd(test: TestCase, result: TestResult): void {
-    this.completedTestIds.add(test.id);
-
-    for (const annotation of result.annotations) {
-      if (annotation.type === INERTIA_PAGE_ANNOTATION && annotation.description) {
-        this.visitedPages.add(annotation.description);
+  onTestEnd(_test: TestCase, result: TestResult): void {
+    for (const { type, description } of result.annotations) {
+      if (type === INERTIA_PAGE_ANNOTATION) {
+        this.visitedPages.add(description);
       }
     }
   }
 
   onEnd(result: FullResult): Promise<{ status: "failed" } | undefined> {
-    if (result.status !== "passed") {
+    const uncovered = listInertiaPages(PAGES_DIR).filter(
+      (page) => !this.visitedPages.has(page) && !Object.hasOwn(EXCLUDED_PAGES, page),
+    );
+
+    if (result.status !== "passed" || uncovered.length === 0) {
       return Promise.resolve(undefined);
     }
 
-    let completedTests = 0;
-    for (const id of this.scheduledTestIds) {
-      if (this.completedTestIds.has(id)) {
-        completedTests += 1;
-      }
-    }
-
-    const skipReason = coverageSkipReason({
-      hasShard: this.hasShard,
-      hasTestFilter: this.hasTestFilter,
-      allSpecFiles: listSpecFiles(TEST_DIR),
-      executedSpecFiles: this.executedSpecFiles,
-      scheduledTests: this.scheduledTestIds.size,
-      completedTests,
-    });
-
-    if (skipReason !== null) {
-      process.stderr.write(`\n${skipReason}\n`);
+    if (this.isPartial) {
+      process.stderr.write("\n一部のテストだけを実行したため、画面網羅の検査を省略しました。\n");
 
       return Promise.resolve(undefined);
     }
 
-    const uncovered = findUncoveredPages(listInertiaPages(PAGES_DIR), this.visitedPages);
-
-    if (uncovered.length === 0) {
-      return Promise.resolve(undefined);
-    }
-
-    const list = uncovered.map((page) => `  - ${page}`).join("\n");
     process.stderr.write(
-      `\nE2E で一度も表示されなかった Inertia 画面があります:\n${list}\n` +
+      `\nE2E で一度も表示されなかった Inertia 画面があります:\n${uncovered.map((page) => `  - ${page}`).join("\n")}\n` +
         "E2E テストを追加するか、表示できない理由を添えて e2e/page-coverage.ts の EXCLUDED_PAGES に登録してください。\n",
     );
 
     return Promise.resolve({ status: "failed" });
   }
 }
-
-export default PageCoverageReporter;

@@ -7,7 +7,6 @@ import path from "node:path";
 import { describe, it, onTestFinished } from "vite-plus/test";
 
 const hook = path.resolve(import.meta.dirname, "stop-verify.mjs");
-const wayfinder = path.resolve(import.meta.dirname, "../../.vite-hooks/wayfinder");
 
 function workspace() {
   const root = mkdtempSync(path.join(tmpdir(), "harnavel-stop-verify-"));
@@ -37,10 +36,13 @@ function workspace() {
   };
   const revert = () => rmSync(path.join(repo, "changed.php"));
   change();
+  command("mise", "");
+  command("pnpm", "");
 
   return {
     change,
     revert,
+    read: (file: string) => readFileSync(path.join(repo, file), "utf8"),
     command,
     commit: () => {
       git("add", "-A");
@@ -156,10 +158,9 @@ describe("停止前の検証", function () {
   it("Pest 以外の検査は、Pest の実行待ちと同じ終了コードで落ちても差し戻す", function () {
     const { command, container, stop } = workspace();
     container(0);
-    command("mise", "");
     command("pnpm", "exit 75");
 
-    assert.match(stop().reason ?? "", /\[Types\]/);
+    assert.match(stop().reason ?? "", /\[types:check\]/);
   });
 
   it("コミットして変更がなくなっても、取り込み前のコミットがあればテストの失敗を差し戻す", function () {
@@ -172,18 +173,40 @@ describe("停止前の検証", function () {
     assert.deepEqual(stop(), {});
   });
 
-  it("PHP を変えたら、Vite の起動中でも、画面から使うルートを作り直してから型を確かめる", function () {
-    const { change, command, container, stop } = workspace();
+  it("自動で直すのは変更したファイルだけで、削除だけの変更でもほかのファイルを書き換えない", function () {
+    const { change, command, commit, container, read, revert, stop } = workspace();
     container(0);
-    change(".vite-hooks/wayfinder", readFileSync(wayfinder, "utf8"));
-    command("curl", "");
+    // 本物と同じく、ファイルを渡されなければ全体を書き換える。
+    command(
+      "pnpm",
+      `test "$1" = exec || test "$1" = lint:fix || test "$1" = format || exit 0
+      files=$(for arg in "$@"; do test ! -f "$arg" || echo "$arg"; done)
+      for file in \${files:-*.ts}; do echo fixed > "$file"; done`,
+    );
+    change("other.ts", "untouched");
+    commit();
+
+    change("edited.ts", "edited");
+    stop();
+    assert.equal(read("edited.ts"), "fixed\n");
+    assert.equal(read("other.ts"), "untouched");
+
+    commit();
+    revert();
+    stop();
+    assert.equal(read("other.ts"), "untouched");
+  });
+
+  it("PHP を変えたら、画面から使うルートを作り直してから型を確かめる", function () {
+    const { command, container, stop } = workspace();
+    container(0);
     command("mise", 'test "$*" = "run wayfinder" && echo stale > routes.txt');
     command("pnpm", 'case "$*" in types:check) cat routes.txt; test ! -f routes.txt ;; esac');
 
     const result = stop();
 
     assert.equal(result.decision, "block");
-    assert.match(result.reason ?? "", /\[Types\]\nstale/);
+    assert.match(result.reason ?? "", /\[types:check\]\nstale/);
   });
 
   it("直らない失敗は3回差し戻し、その後は失敗したままであることを利用者に知らせて停止を許す", function () {
@@ -251,9 +274,8 @@ describe("停止前の検証", function () {
   });
 
   it("コンテナが動いていないことは、テストに影響しうる PHP 以外の変更でも伝える", function () {
-    const { change, command, revert, stoppedContainer, stop } = workspace();
+    const { change, revert, stoppedContainer, stop } = workspace();
     stoppedContainer();
-    command("pnpm", "");
     revert();
     change("docs/readme.md", "# 文書\n");
     assert.deepEqual(stop({ session_id: "docs" }), {});

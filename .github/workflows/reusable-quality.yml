@@ -163,17 +163,11 @@ jobs:
 
       - name: Build Assets
         run: pnpm run build
-        env:
-          DB_HOST: 127.0.0.1
-          DB_DATABASE: app_testing
 
       - name: Run Tests
         run: composer test:coverage
         env:
           DB_HOST: 127.0.0.1
-          GOOGLE_CLIENT_ID: test-client-id
-          GOOGLE_CLIENT_SECRET: test-client-secret
-          GOOGLE_REDIRECT_URI: http://localhost/auth/google/callback
 
       - name: Create E2E Database
         if: inputs.e2e

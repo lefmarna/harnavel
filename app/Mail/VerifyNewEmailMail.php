@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Config;
 
 class VerifyNewEmailMail extends Mailable
 {
@@ -12,8 +13,7 @@ class VerifyNewEmailMail extends Mailable
 
     public function build(): self
     {
-        $appName = config('app.display_name', config('app.name'));
-        $appName = is_string($appName) ? $appName : 'Laravel';
+        $appName = Config::string('app.display_name');
 
         return $this
             ->subject(__('mail.verify_new_email.subject', ['app' => $appName]))

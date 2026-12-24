@@ -27,39 +27,24 @@
     </style>
 
     @php
-        $pageProps = isset($page['props']) && is_array($page['props']) ? $page['props'] : [];
-        $pageSeo = isset($pageProps['seo']) && is_array($pageProps['seo']) ? $pageProps['seo'] : [];
-        $displayName =
-            is_string($pageProps['appDisplayName'] ?? null) && $pageProps['appDisplayName'] !== ''
-                ? $pageProps['appDisplayName']
-                : config('app.display_name');
-        $defaultRobots = $pageProps['defaultRobots'] ?? null;
-        $seoTitle = $pageSeo['title'] ?? null;
-        $robots = $pageSeo['robots'] ?? $defaultRobots;
+        $pageProps = $page['props'];
+        $pageSeo = $pageProps['seo'];
+        $displayName = $pageProps['appDisplayName'];
+        $robots = $pageSeo['robots'] ?? $pageProps['defaultRobots'];
         $googlebot = $pageSeo['googlebot'] ?? 'max-image-preview:large';
 
-        $title = $seoTitle ? "{$seoTitle} - {$displayName}" : $displayName;
-        $description = $pageSeo['description'] ?? ($pageProps['appDescription'] ?? config('app.description'));
-        $rawImage =
-            is_string($pageSeo['image'] ?? null) && $pageSeo['image'] !== ''
-                ? $pageSeo['image']
-                : 'opengraph-image.jpg';
-        $image = \Illuminate\Support\Str::startsWith($rawImage, ['http://', 'https://']) ? $rawImage : asset($rawImage);
-        $imagePath = parse_url($rawImage, PHP_URL_PATH);
-        $imageExtension = is_string($imagePath) ? strtolower(pathinfo($imagePath, PATHINFO_EXTENSION)) : '';
-        $imageType = match ($imageExtension) {
+        $title = empty($pageSeo['title']) ? $displayName : "{$pageSeo['title']} - {$displayName}";
+        $description = $pageSeo['description'] ?? $pageProps['appDescription'];
+        $image = asset($pageSeo['image'] ?? 'opengraph-image.jpg');
+        $imageType = match (strtolower(pathinfo((string) parse_url($image, PHP_URL_PATH), PATHINFO_EXTENSION))) {
             'jpg', 'jpeg' => 'image/jpeg',
             'png' => 'image/png',
             'webp' => 'image/webp',
             'gif' => 'image/gif',
             default => null,
         };
-        $imageAlt =
-            is_string($pageSeo['imageAlt'] ?? null) && $pageSeo['imageAlt'] !== ''
-                ? $pageSeo['imageAlt']
-                : $displayName;
-        $rawUrl = $pageSeo['url'] ?? url()->current();
-        $url = \Illuminate\Support\Str::startsWith($rawUrl, ['http://', 'https://']) ? $rawUrl : url($rawUrl);
+        $imageAlt = $pageSeo['imageAlt'] ?? $displayName;
+        $url = url($pageSeo['url'] ?? url()->current());
         $type = $pageSeo['type'] ?? 'website';
         $locale = app()->getLocale() === 'ja' ? 'ja_JP' : 'en_US';
     @endphp
@@ -71,9 +56,7 @@
     <meta data-inertia="description" name="description" content="{{ $description }}">
     <meta name="author" content="{{ config('app.author', '') }}">
     <meta data-inertia="format-detection" name="format-detection" content="telephone=no, email=no">
-    @if (is_string($robots) && $robots !== '')
-        <meta data-inertia="robots" name="robots" content="{{ $robots }}">
-    @endif
+    <meta data-inertia="robots" name="robots" content="{{ $robots }}">
     <meta data-inertia="googlebot" name="googlebot" content="{{ $googlebot }}">
 
     <meta data-inertia="og:type" property="og:type" content="{{ $type }}">
@@ -81,7 +64,7 @@
     <meta data-inertia="og:title" property="og:title" content="{{ $title }}">
     <meta data-inertia="og:description" property="og:description" content="{{ $description }}">
     <meta data-inertia="og:image" property="og:image" content="{{ $image }}">
-    @if (is_string($imageType))
+    @if ($imageType)
         <meta data-inertia="og:image:type" property="og:image:type" content="{{ $imageType }}">
     @endif
     <meta data-inertia="og:image:alt" property="og:image:alt" content="{{ $imageAlt }}">

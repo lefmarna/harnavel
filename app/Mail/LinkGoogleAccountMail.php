@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Models\User;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Config;
 
 class LinkGoogleAccountMail extends Mailable
 {
@@ -16,8 +17,7 @@ class LinkGoogleAccountMail extends Mailable
 
     public function build(): self
     {
-        $appName = config('app.display_name', config('app.name'));
-        $appName = is_string($appName) ? $appName : 'Laravel';
+        $appName = Config::string('app.display_name');
 
         return $this
             ->subject(__('mail.link_google_account.subject', ['app' => $appName]))

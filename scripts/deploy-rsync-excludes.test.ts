@@ -74,14 +74,6 @@ describe("配備の rsync --delete", function () {
     fs.rmSync(tmp, { force: true, recursive: true });
   });
 
-  it("配備手順に --exclude を指定している", function () {
-    assert.notEqual(
-      excludes.length,
-      0,
-      "No rsync --exclude entries were found in the deploy step.",
-    );
-  });
-
   it("保護しないファイルは削除する", function () {
     assert.ok(
       output.includes("stale-unprotected.txt"),

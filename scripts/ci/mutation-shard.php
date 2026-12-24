@@ -11,43 +11,20 @@ $total = max(1, (int) ($arguments[2] ?? 1));
 
 $sizes = [];
 foreach (array_merge(...array_values(declaredMutations())) as $class) {
-    $source = (new ReflectionClass($class))->getFileName();
-    $sizes[$class] = $source === false ? 0 : (int) filesize($source);
+    $sizes[$class] = (int) filesize((string) (new ReflectionClass($class))->getFileName());
 }
 
-// pest は名前空間とクラス名の前方一致でファイルを選ぶため、同じファイルに当たりうるクラスを別々のコンテナへ
-// 分けると同じ変異を二度試す。
+// 大きいクラスから、割り当ての少ないほうへ配る。
 ksort($sizes);
-$groups = [];
-foreach (array_keys($sizes) as $class) {
-    $related = array_keys(array_filter($groups, fn (array $group): bool => array_filter(
-        $group,
-        fn (string $member): bool => overlaps($class, $member),
-    ) !== []));
-    $groups[] = array_merge([$class], ...array_map(fn (int $key): array => $groups[$key], $related));
-    $groups = array_values(array_diff_key($groups, array_flip($related)));
-}
-
-$weights = array_map(fn (array $group): int => array_sum(array_map(fn (string $class): int => $sizes[$class], $group)), $groups);
-uksort($groups, fn (int $a, int $b): int => [$weights[$b], min($groups[$a])] <=> [$weights[$a], min($groups[$b])]);
+arsort($sizes);
 $loads = array_fill(0, $total, 0);
 $assigned = [];
-foreach ($groups as $key => $group) {
+foreach ($sizes as $class => $size) {
     $lightest = array_search(min($loads), $loads, true);
-    $loads[$lightest] += $weights[$key];
+    $loads[$lightest] += $size;
     if ($lightest === $index) {
-        $assigned = [...$assigned, ...$group];
+        $assigned[] = $class;
     }
 }
 
 echo implode(',', $assigned);
-
-function overlaps(string $class, string $other): bool
-{
-    $prefixed = fn (string $a, string $b): bool => str_starts_with($a, $b) || str_starts_with($b, $a);
-    $split = fn (string $name): array => [(string) substr($name, 0, (int) strrpos($name, '\\')), substr((string) strrchr('\\'.$name, '\\'), 1)];
-    [$namespace, $name] = $split($class);
-    [$otherNamespace, $otherName] = $split($other);
-
-    return $prefixed($namespace, $otherNamespace) && $prefixed($name, $otherName);
-}

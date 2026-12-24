@@ -24,6 +24,7 @@ type Job = {
   needs?: string | string[];
   uses?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
   steps?: Step[];
 };
 type Workflow = {
@@ -175,21 +176,21 @@ describe("配備中のメンテナンスモード", function () {
     [/except/, "reject an exclusion list that would let requests through"],
   ];
 
+  for (const [pattern, why] of PROOF_OF_MAINTENANCE) {
+    it(`メンテナンスモードに入ったことを確かめる: ${why}`, function () {
+      assert.match(jobs.deploy?.env?.MAINTENANCE_CHECK ?? "", pattern, `the check must ${why}`);
+    });
+  }
+
   for (const step of ["Enable maintenance mode", "Run post-deploy commands"]) {
     // --render が空だと配備途中の Laravel が起動してしまうため、事前描画するビュー名を必須にする。
-    it(`"${step}" は名前を指定したメンテナンス画面を事前描画する`, function () {
+    it(`"${step}" は名前を指定したメンテナンス画面を事前描画し、入ったことを確かめてから進む`, function () {
       assert.match(
         runOf(step),
-        /artisan down[^\n]*--render=(?:'[^'\s]+'|"[^"\s]+"|[^\s'"]+)/,
-        `step "${step}" must prerender a named maintenance view (artisan down --render=<view>)`,
+        /artisan down[^\n]*--render=(?:'[^'\s]+'|"[^"\s]+"|[^\s'"]+)[^\n]* && \\\n\s*\$MAINTENANCE_CHECK\b/,
+        `step "${step}" must prerender a named maintenance view and then run $MAINTENANCE_CHECK`,
       );
     });
-
-    for (const [pattern, why] of PROOF_OF_MAINTENANCE) {
-      it(`"${step}" はメンテナンスモードに入ったことを確かめる: ${why}`, function () {
-        assert.match(runOf(step), pattern, `step "${step}" must ${why} before continuing`);
-      });
-    }
   }
 
   it("メンテナンス中に OPcache の再検証を待つ", function () {

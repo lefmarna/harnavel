@@ -3,8 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 import type { UserCredentials } from "./artisan";
 
-// HOME_URL はログイン後の遷移先の config('fortify.home')、REGISTERED_URL は新規登録の直後に着く画面、
-// PROTECTED_PATH はログインが必要な画面の代表。
+// ログイン後の遷移先は config('fortify.home')、PROTECTED_PATH はログインが必要な画面の代表。
 // 派生アプリはここの値だけ差し替える。
 export const HOME_URL = /\/dashboard$/;
 export const REGISTERED_URL = /\/email\/verify$/;

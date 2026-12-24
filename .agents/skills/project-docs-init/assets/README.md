@@ -18,7 +18,7 @@
 ## 前提環境
 
 - Orca / Docker Compose / `mise` / `jq` / `rsync`（`jq` と `rsync` は単体テストで使います）
-- [`cf`](https://developers.cloudflare.com/cf/get-started/)（配備した環境の Cloudflare 設定の確認で使います。[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します）
+- [`cf`](https://developers.cloudflare.com/cf/get-started/)（デプロイした環境の Cloudflare 設定の確認で使います。[読み取り専用でログイン](docs/infrastructure.md#reading-the-settings-with-cf)します）
 
 <!-- app:development:start -->
 {{APP_DEVELOPMENT_NOTES}}
@@ -53,14 +53,14 @@ pnpm test:e2e           # Playwright E2E
 
 ## ドキュメント
 
-- [AGENTS.md](AGENTS.md): AI エージェント向けの起点
+- [AGENTS.md](AGENTS.md): AI エージェント向けの入口と規則
 - [GLOSSARY.md](GLOSSARY.md): ドメイン用語集
-- [docs/testing-as-spec.md](docs/testing-as-spec.md): テストの責務分担とミューテーション方針
+- [docs/testing-as-spec.md](docs/testing-as-spec.md): テストの役割分担とミューテーションテストの方針
 - [docs/logging-guidelines.md](docs/logging-guidelines.md): ログと通知の運用ルール
-- [docs/infrastructure.md](docs/infrastructure.md): Cloudflare・XServer の運用前提とサーバー設定
-- [docs/worktree-development.md](docs/worktree-development.md): 共有開発環境と worktree の管理
-- [docs/branches-and-ci.md](docs/branches-and-ci.md): ブランチ運用・CI・依存関係と脆弱性の更新
-- [docs/circleci.md](docs/circleci.md): CircleCI 連携設定
+- [docs/infrastructure.md](docs/infrastructure.md): Cloudflare と XServer の運用前提とサーバー設定
+- [docs/worktree-development.md](docs/worktree-development.md): 共有の開発環境と worktree の管理
+- [docs/branches-and-ci.md](docs/branches-and-ci.md): ブランチ運用、CI、依存関係や脆弱性の更新
+- [docs/circleci.md](docs/circleci.md): CircleCI の設定
 - [docs/adr/README.md](docs/adr/README.md): 設計判断の記録（ADR / Template ADR）
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): 第三者由来のコードと文書のライセンス
 

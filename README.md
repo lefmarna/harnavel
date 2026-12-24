@@ -10,7 +10,7 @@ Harnavel（ハーナベル）は、Laravel 13 と Inertia React のアプリを 
 
 ## 特徴
 
-- **AI エージェントに安心して実装を任せられる**: プロンプトだけに頼らず、開発環境と自動検査で品質を支えるハーネスエンジニアリングを採用しています。設計の規約やテストを決定論的な検査に置き換え、失敗があればエージェント自身に直させる流れと、worktree ごとに環境を分けて並行開発できる構成を備えています（[AI エージェントとの開発](https://github.com/lefmarna/harnavel/wiki/AIエージェントとの開発)、[テストと品質チェック](https://github.com/lefmarna/harnavel/wiki/テストと品質チェック)）。検査を通ってもバグがないことは保証しないため、人のレビューと併用します。
+- **AI エージェントに安心して実装を任せられる**: プロンプトだけに頼らず、開発環境と自動検査で品質を支えるハーネスエンジニアリングを採用しています。守らせたい設計のルールを静的解析やテストによる決定論的な検査に置き換え、失敗があればエージェント自身に直させる流れと、worktree ごとに環境を分けて並行開発できる構成を備えています（[AI エージェントとの開発](https://github.com/lefmarna/harnavel/wiki/AIエージェントとの開発)、[テストと品質チェック](https://github.com/lefmarna/harnavel/wiki/テストと品質チェック)）。検査を通ってもバグがないことは保証しないため、人のレビューと併用します。
 - **共有ホスティングでも多層で安全に運用できる**: Cloudflare、Web サーバー、Laravel、CI の各層に防御を分けており、共有ホスティングの制約があっても安心してアプリを公開できます。Cloudflare を通らない直接アクセスの拒否に加え、パスキーを含む認証やアカウント乗っ取り対策、日々の脆弱性修正まで最初から備えています（[同梱機能とカスタマイズ](https://github.com/lefmarna/harnavel/wiki/同梱機能とカスタマイズ)、[Cloudflare のセットアップ](https://github.com/lefmarna/harnavel/wiki/Cloudflareのセットアップ)）。
 - **複数のアプリを低い固定費で運用できる**: 常駐プロセスや SSR を使わない構成のため、XServer の 1 契約と Cloudflare の無料プランで、データベースを分けて複数のアプリを動かせます。CI でも検査済みのビルドを再利用し、必要に応じて重いテストを CircleCI へ移せるため、インフラだけでなく CI の費用も抑えられます（[設計思想とアーキテクチャ](https://github.com/lefmarna/harnavel/wiki/設計思想とアーキテクチャ)）。
 - **作ったあともテンプレートの改善を取り込める**: このテンプレートから派生アプリを作ったあとも、Laravel の更新やセキュリティ対策、AI エージェント向けの改善を取り込み続けられます。ファイルの役割を 3 つに分けているため、アプリ固有の変更を残したまま更新でき、ほかのアプリにも役立つ改善はテンプレートへ戻せます（[テンプレート更新の取り込み](https://github.com/lefmarna/harnavel/wiki/テンプレート更新の取り込み)）。
@@ -32,6 +32,7 @@ Harnavel（ハーナベル）は、Laravel 13 と Inertia React のアプリを 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git
 cd harnavel
+mise trust
 mise run setup
 mise run dev:info
 ```

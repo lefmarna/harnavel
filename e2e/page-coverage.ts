@@ -17,3 +17,19 @@ export function listInertiaPages(pagesDir: string): string[] {
       .toSorted()
   );
 }
+
+// spec の指定や test.only は、読み込まれない spec が出ることで見分ける。
+const FILTER_ARG = /^(-[gG]|--(grep|test-list)(-invert)?(=|$)|--list$)/;
+
+export function isPartialRun(run: {
+  shard: unknown;
+  argv: readonly string[];
+  allSpecs: readonly string[];
+  loadedSpecs: ReadonlySet<string>;
+}): boolean {
+  return (
+    run.shard !== null ||
+    run.argv.some((arg) => FILTER_ARG.test(arg)) ||
+    run.allSpecs.some((spec) => !run.loadedSpecs.has(spec))
+  );
+}

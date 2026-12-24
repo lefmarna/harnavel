@@ -1,18 +1,39 @@
+import fs from "node:fs";
 import path from "node:path";
 
-import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import type {
+  FullConfig,
+  FullResult,
+  Reporter,
+  Suite,
+  TestCase,
+  TestResult,
+} from "@playwright/test/reporter";
 
-import { EXCLUDED_PAGES, INERTIA_PAGE_ANNOTATION, listInertiaPages } from "./page-coverage";
+import {
+  EXCLUDED_PAGES,
+  INERTIA_PAGE_ANNOTATION,
+  isPartialRun,
+  listInertiaPages,
+} from "./page-coverage";
 
 const PAGES_DIR = path.resolve(import.meta.dirname, "../resources/js/pages");
-
-// 手元で絞り込んだ実行では、表示しない画面があって当然なので確かめない。
-const isPartialRun =
-  !process.env.CI &&
-  process.argv.slice(2).some((arg) => arg !== "test" && !arg.startsWith("--project="));
+const TEST_DIR = path.resolve(import.meta.dirname, "tests");
 
 export default class PageCoverageReporter implements Reporter {
+  private isPartial = false;
   private readonly visitedPages = new Set<string | undefined>();
+
+  onBegin({ shard }: FullConfig, suite: Suite): void {
+    this.isPartial = isPartialRun({
+      shard,
+      argv: process.argv,
+      allSpecs: fs.globSync("**/*.spec.ts", { cwd: TEST_DIR }),
+      loadedSpecs: new Set(
+        suite.allTests().map((test) => path.relative(TEST_DIR, test.location.file)),
+      ),
+    });
+  }
 
   onTestEnd(_test: TestCase, result: TestResult): void {
     for (const { type, description } of result.annotations) {
@@ -27,7 +48,13 @@ export default class PageCoverageReporter implements Reporter {
       (page) => !this.visitedPages.has(page) && !Object.hasOwn(EXCLUDED_PAGES, page),
     );
 
-    if (isPartialRun || result.status !== "passed" || uncovered.length === 0) {
+    if (result.status !== "passed" || uncovered.length === 0) {
+      return Promise.resolve(undefined);
+    }
+
+    if (this.isPartial) {
+      process.stderr.write("\n一部のテストだけを実行したため、画面網羅の検査を省略しました。\n");
+
       return Promise.resolve(undefined);
     }
 

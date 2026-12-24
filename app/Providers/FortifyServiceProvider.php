@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Services\Account\RegistrationVerificationMailer;
 use App\Support\AccountLoginThrottle;
 use App\Support\GoogleOAuth;
 use App\ViewModels\Auth\ConfirmPasswordPageViewModel;
@@ -14,6 +15,7 @@ use App\ViewModels\Auth\LoginPageViewModel;
 use App\ViewModels\Auth\ResetPasswordPageViewModel;
 use App\ViewModels\Auth\StatusPageViewModel;
 use App\ViewModels\StaticPageViewModel;
+use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +51,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        $this->app->bind(SendEmailVerificationNotification::class, RegistrationVerificationMailer::class);
 
         // 未登録や再送待ちを伝えると、登録済みのメールアドレスを判別できてしまう。
         $this->app->bind(

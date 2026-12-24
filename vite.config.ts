@@ -131,6 +131,14 @@ export default defineConfig(({ mode }) => {
       },
       overrides: [
         {
+          // 入口のファイルに部品を置くと、Fast Refresh が自分自身を import する。ファイルを編集した後は、その URL に
+          // 時刻が付いて Blade の @vite の URL とずれ、画面が二重に起動する。
+          files: ["resources/js/app.tsx"],
+          rules: {
+            "react/only-export-components": "error",
+          },
+        },
+        {
           files: ["resources/js/**/*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}"],
           env: {
             browser: true,

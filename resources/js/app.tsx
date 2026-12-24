@@ -1,21 +1,9 @@
 import { createInertiaApp } from "@inertiajs/react";
-import type { ReactNode } from "react";
 
-import { GoogleAnalyticsTracker } from "@/components/functional";
-import SeoHead from "@/components/seo-head";
+import SeoWrapper from "@/components/seo-wrapper";
 import { initializeTheme } from "@/hooks/use-appearance";
 
 import "../css/app.css";
-
-function SeoWrapper({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <SeoHead />
-      <GoogleAnalyticsTracker />
-      {children}
-    </>
-  );
-}
 
 void createInertiaApp({
   layout: () => SeoWrapper,

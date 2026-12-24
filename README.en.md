@@ -15,7 +15,7 @@ Setup and operations steps are in the **[user guide (Wiki)](https://github.com/l
 - **Delegate implementation to AI agents with confidence**: Rather than relying on prompts alone, Harnavel uses harness engineering—combining the development environment and automated checks to keep agent output reliable. Design rules and tests are built in as deterministic checks that feed failures back for the agent to fix, alongside isolated per-worktree environments for parallel work ([Working with AI Agents](https://github.com/lefmarna/harnavel/wiki/Working-with-AI-Agents), [Testing and Quality](https://github.com/lefmarna/harnavel/wiki/Testing-and-Quality)). Passing checks does not guarantee bug-free code, so combine them with human review.
 - **Run safely on shared hosting with layered security**: Defenses are split across Cloudflare, the web server, Laravel, and CI so apps can run safely despite shared-hosting constraints. Out of the box, it blocks direct requests that bypass Cloudflare and includes authentication with passkeys, account-takeover protections, and daily automated vulnerability fixes ([Features and Customization](https://github.com/lefmarna/harnavel/wiki/Features-and-Customization), [Cloudflare Setup](https://github.com/lefmarna/harnavel/wiki/Cloudflare-Setup)).
 - **Run multiple apps at low fixed cost**: Because it avoids long-running processes and SSR, a single XServer contract and Cloudflare's free plans can host multiple apps with separate databases. CI also reuses verified builds and lets you offload heavier tests to CircleCI when needed, keeping both hosting and CI costs down ([Architecture and Design](https://github.com/lefmarna/harnavel/wiki/Architecture-and-Design)).
-- **Keep pulling in template improvements**: Even after you create a derived app from this template, you can keep pulling in Laravel updates, security improvements, and AI-agent tooling. Files are separated into three ownership tiers so updates merge cleanly without overwriting app-specific changes, and reusable improvements can flow back into the template ([Syncing with the Template](https://github.com/lefmarna/harnavel/wiki/Syncing-with-the-Template)).
+- **Keep pulling in template improvements**: Even after you create a derived app from this template, you can keep pulling in Laravel updates, security improvements, and AI-agent tooling. Files are separated into three ownership tiers so you can update while keeping app-specific changes, and reusable improvements can flow back into the template ([Syncing with the Template](https://github.com/lefmarna/harnavel/wiki/Syncing-with-the-Template)).
 
 ## Stack
 
@@ -34,6 +34,7 @@ You need Docker Compose, `mise`, `jq`, and `rsync` (unit tests use the last two)
 ```bash
 git clone https://github.com/lefmarna/harnavel.git
 cd harnavel
+mise trust
 mise run setup
 mise run dev:info
 ```

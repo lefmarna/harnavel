@@ -30,6 +30,7 @@ trait PasswordValidationRules
      */
     protected function currentPasswordRules(): array
     {
-        return ['required', 'string', 'current_password'];
+        // current_password は文字列でない値を受け取ると例外になる。
+        return ['bail', 'required', 'string', 'current_password'];
     }
 }

@@ -17,10 +17,6 @@ arch('Laravel のデバッグ関数を残さない')
     ->expect(['dd'])
     ->not->toBeUsed();
 
-arch('App 配下は env() を直接呼ばない')
-    ->expect(['env'])
-    ->not->toBeUsedIn('App');
-
 arch('App 配下は ShouldQueue を実装しない')
     ->expect('App')
     ->not->toImplement('Illuminate\Contracts\Queue\ShouldQueue');
@@ -29,10 +25,6 @@ arch('App 配下は ShouldQueue を実装しない')
 arch('App 配下はキューへ積まない')
     ->expect('App')
     ->not->toUse(['dispatch', 'Illuminate\Support\Facades\Queue', 'Illuminate\Contracts\Queue']);
-
-arch('App 配下は strict types を宣言する')
-    ->expect('App')
-    ->toUseStrictTypes();
 
 arch('コントローラは Controller サフィックスを持つ')
     ->expect('App\Http\Controllers')

@@ -4,19 +4,18 @@
 
 **Build with AI agents. Run multiple apps safely at low cost.**
 
-Harnavel is a shared Laravel 13 + Inertia React foundation that integrates an AI-agent harness, deterministic quality gates, defense-in-depth security, and Cloudflare + XServer operations for continuously developing and running multiple apps.
-It is the author's personal foundation and changes whenever needed, with no compatibility or stability guarantees.
+Harnavel is a template for building Laravel 13 and Inertia React apps with AI agents and running them on Cloudflare and XServer. It brings together a local development environment, automated checks, security protections, and deployment in one setup. Because it is the author's personal foundation and changes as needed, it comes with no compatibility or stability guarantees.
 
-The **[user guide (Wiki)](https://github.com/lefmarna/harnavel/wiki/Harnavel-Guide)** covers the architecture and design rationale, local setup, derived-app creation, AI-agent workflows, and Cloudflare + XServer deployment and operations.
+Setup and operations steps are in the **[user guide (Wiki)](https://github.com/lefmarna/harnavel/wiki/Harnavel-Guide)**.
 
-> UI copy and code comments are in Japanese, and the deployment target is XServer (a Japanese shared-hosting service) behind Cloudflare.
+> UI copy and code comments are in Japanese, and the deployment target is XServer (a Japanese shared hosting provider) behind Cloudflare.
 
 ## Features
 
-- **Harness Engineering and deterministic quality gates**: Combines `AGENTS.md`, shared skills, Laravel Boost MCP, an end-of-turn verification hook, and per-worktree isolation ([docs/worktree-development.md](docs/worktree-development.md)) with PHPStan `level: max` + custom rules, architecture and contract tests, test-first mutation testing ([docs/testing-as-spec.md](docs/testing-as-spec.md)), and automatic E2E screen coverage and CSP checks to keep AI output consistent.
-- **Defense-in-depth security on shared hosting**: Integrates Cloudflare (Free / Zero Trust Free) WAF, DDoS protection, and Access with Apache-level origin protection ([TADR-0019](docs/adr/template/0019-cloudflare-in-front-of-xserver.md)), passkeys, session revocation, encrypted browser history, strict CSP, rate limiting, and daily automated vulnerability fixes ([TADR-0012](docs/adr/template/0012-security-header-baseline.md), [TADR-0016](docs/adr/template/0016-account-takeover-defenses.md), [TADR-0018](docs/adr/template/0018-audit-driven-security-fixes.md)).
-- **Lifecycle cost performance for multi-app operations**: Targets XServer shared hosting (no long-running processes or SSR) behind Cloudflare's free tiers so multiple apps run with separate databases at low fixed cost ([docs/infrastructure.md](docs/infrastructure.md), [TADR-0006](docs/adr/template/0006-in-place-deployment.md)), while verified-build reuse and optional CircleCI offload curb CI spend ([docs/branches-and-ci.md](docs/branches-and-ci.md), [TADR-0015](docs/adr/template/0015-circleci-pull-request-checks.md)).
-- **A foundation that evolves across apps**: Three-tier ownership (Shared, Hybrid, App-owned) lets improvements flow in both directions between the template and derived apps ([TADR-0003](docs/adr/template/0003-template-ownership.md)).
+- **Delegate implementation to AI agents with confidence**: Rather than relying on prompts alone, Harnavel uses harness engineering—combining the development environment and automated checks to keep agent output reliable. Design rules and tests are built in as deterministic checks that feed failures back for the agent to fix, alongside isolated per-worktree environments for parallel work ([Working with AI Agents](https://github.com/lefmarna/harnavel/wiki/Working-with-AI-Agents), [Testing and Quality](https://github.com/lefmarna/harnavel/wiki/Testing-and-Quality)). Passing checks does not guarantee bug-free code, so combine them with human review.
+- **Run safely on shared hosting with layered security**: Defenses are split across Cloudflare, the web server, Laravel, and CI so apps can run safely despite shared-hosting constraints. Out of the box, it blocks direct requests that bypass Cloudflare and includes authentication with passkeys, account-takeover protections, and daily automated vulnerability fixes ([Features and Customization](https://github.com/lefmarna/harnavel/wiki/Features-and-Customization), [Cloudflare Setup](https://github.com/lefmarna/harnavel/wiki/Cloudflare-Setup)).
+- **Run multiple apps at low fixed cost**: Because it avoids long-running processes and SSR, a single XServer contract and Cloudflare's free plans can host multiple apps with separate databases. CI also reuses verified builds and lets you offload heavier tests to CircleCI when needed, keeping both hosting and CI costs down ([Architecture and Design](https://github.com/lefmarna/harnavel/wiki/Architecture-and-Design)).
+- **Keep pulling in template improvements**: Even after you create a derived app from this template, you can keep pulling in Laravel updates, security improvements, and AI-agent tooling. Files are separated into three ownership tiers so updates merge cleanly without overwriting app-specific changes, and reusable improvements can flow back into the template ([Syncing with the Template](https://github.com/lefmarna/harnavel/wiki/Syncing-with-the-Template)).
 
 ## Stack
 
@@ -30,7 +29,7 @@ The **[user guide (Wiki)](https://github.com/lefmarna/harnavel/wiki/Harnavel-Gui
 
 ## Quick start
 
-You need Docker Compose, `mise`, `jq`, and `rsync` (unit tests use the last two). To let agents check a deployed environment's Cloudflare settings, also install the official CLI, [`cf`](https://developers.cloudflare.com/cf/get-started/), and [sign in read-only](docs/infrastructure.md#reading-the-settings-with-cf). Worktrees are created with Orca; plain `git worktree` works too.
+You need Docker Compose, `mise`, `jq`, and `rsync` (unit tests use the last two). To let agents inspect a deployed environment's Cloudflare settings, also install the official CLI, [`cf`](https://developers.cloudflare.com/cf/get-started/), and [sign in read-only](docs/infrastructure.md#reading-the-settings-with-cf). If you want to automate worktree setup, you can use Orca (plain `git worktree` works too).
 
 ```bash
 git clone https://github.com/lefmarna/harnavel.git
@@ -39,35 +38,35 @@ mise run setup
 mise run dev:info
 ```
 
-Open the printed URL and sign in as the seeded user (`test@example.com` / `Test1234`). To create a derived app, ask an agent in the cloned primary checkout to run [`project-docs-init`](.agents/skills/project-docs-init/SKILL.md); [Getting Started](https://github.com/lefmarna/harnavel/wiki/Getting-Started) has the steps.
+Open the printed URL and sign in as the seeded user (`test@example.com` / `Test1234`). To create a derived app, ask an agent in the initially cloned folder (the primary checkout) to run [`project-docs-init`](.agents/skills/project-docs-init/SKILL.md). See [Getting Started](https://github.com/lefmarna/harnavel/wiki/Getting-Started) for the full steps.
 
 ## User guide
 
-| Page                                                                                               | Contents                                                                     |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Architecture and Design](https://github.com/lefmarna/harnavel/wiki/Architecture-and-Design)       | System diagram, harness philosophy, security boundaries, and lifecycle costs |
-| [Getting Started](https://github.com/lefmarna/harnavel/wiki/Getting-Started)                       | Run it locally, create a derived app                                         |
-| [Development Environment](https://github.com/lefmarna/harnavel/wiki/Development-Environment)       | Worktrees, ports, everyday commands, and pre-commit hooks                    |
-| [Features and Customization](https://github.com/lefmarna/harnavel/wiki/Features-and-Customization) | Bundled auth, security baseline, and what a derived app replaces             |
-| [Working with AI Agents](https://github.com/lefmarna/harnavel/wiki/Working-with-AI-Agents)         | Skills, MCP, end-of-turn hook, spec-driven development, and skill evaluation |
-| [Testing and Quality](https://github.com/lefmarna/harnavel/wiki/Testing-and-Quality)               | Custom rules, mutation testing, E2E screen coverage & CSP checks, and CI     |
-| [Cloudflare Setup](https://github.com/lefmarna/harnavel/wiki/Cloudflare-Setup)                     | Cloudflare + XServer pre-deploy setup, origin protection, and Access         |
-| [Deployment and Operations](https://github.com/lefmarna/harnavel/wiki/Deployment-and-Operations)   | XServer prep, first deployment, SSL monitoring, and day-to-day operations    |
-| [Verification Checklist](https://github.com/lefmarna/harnavel/wiki/Verification-Checklist)         | Post-deploy and post-change verification, including manual-only settings     |
-| [Syncing with the Template](https://github.com/lefmarna/harnavel/wiki/Syncing-with-the-Template)   | Pull template improvements and feed reusable improvements back               |
-| [Troubleshooting](https://github.com/lefmarna/harnavel/wiki/Troubleshooting)                       | Common errors and fixes                                                      |
+| Page                                                                                               | Contents                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Architecture and Design](https://github.com/lefmarna/harnavel/wiki/Architecture-and-Design)       | Overall layout, harness engineering, layered security, cost, and SEO rationale                        |
+| [Getting Started](https://github.com/lefmarna/harnavel/wiki/Getting-Started)                       | How to run it locally and create a derived app                                                        |
+| [Development Environment](https://github.com/lefmarna/harnavel/wiki/Development-Environment)       | Environment layout, parallel work with worktrees, everyday commands, and pre-commit hooks             |
+| [Features and Customization](https://github.com/lefmarna/harnavel/wiki/Features-and-Customization) | Built-in auth and security features, shared-hosting constraints, and what to replace in a derived app |
+| [Working with AI Agents](https://github.com/lefmarna/harnavel/wiki/Working-with-AI-Agents)         | Agent setup and MCP, stop hook, bundled skills, live-environment inspection, and measuring impact     |
+| [Testing and Quality](https://github.com/lefmarna/harnavel/wiki/Testing-and-Quality)               | Check commands, custom convention rules, mutation testing, automated E2E checks, and CI behavior      |
+| [Cloudflare Setup](https://github.com/lefmarna/harnavel/wiki/Cloudflare-Setup)                     | Pre-deploy steps for domains, HTTPS, the secret header, and Access                                    |
+| [Deployment and Operations](https://github.com/lefmarna/harnavel/wiki/Deployment-and-Operations)   | First-deploy prep, deployment and release flow, and day-to-day operations including recovery and SSL  |
+| [Verification Checklist](https://github.com/lefmarna/harnavel/wiki/Verification-Checklist)         | Checks before and after deploys or config changes, including settings automation cannot verify        |
+| [Syncing with the Template](https://github.com/lefmarna/harnavel/wiki/Syncing-with-the-Template)   | How to pull template updates into a derived app and send improvements back                            |
+| [Troubleshooting](https://github.com/lefmarna/harnavel/wiki/Troubleshooting)                       | Common errors and fixes across the dev environment, tests, deploys, Cloudflare, and certificates      |
 
 ## In-repository docs
 
 These record design rationale and operational facts. AI agents read them, and derived apps inherit them.
 
-- [AGENTS.md](AGENTS.md): entry point for AI agents
+- [AGENTS.md](AGENTS.md): entry point and rules for AI agents
 - [GLOSSARY.md](GLOSSARY.md): domain glossary
-- [docs/testing-as-spec.md](docs/testing-as-spec.md): test responsibilities and mutation policy
+- [docs/testing-as-spec.md](docs/testing-as-spec.md): test responsibilities and mutation testing policy
 - [docs/logging-guidelines.md](docs/logging-guidelines.md): logging and notification rules
-- [docs/infrastructure.md](docs/infrastructure.md): Cloudflare and XServer facts and server settings
-- [docs/worktree-development.md](docs/worktree-development.md): shared development environment and worktrees
-- [docs/branches-and-ci.md](docs/branches-and-ci.md): branches, CI, dependency and vulnerability updates
+- [docs/infrastructure.md](docs/infrastructure.md): Cloudflare and XServer operating assumptions and server settings
+- [docs/worktree-development.md](docs/worktree-development.md): shared development environment and worktree management
+- [docs/branches-and-ci.md](docs/branches-and-ci.md): branching, CI, dependency updates, and vulnerability fixes
 - [docs/circleci.md](docs/circleci.md): CircleCI setup
 - [docs/adr/README.md](docs/adr/README.md): decision records (ADR / Template ADR)
 

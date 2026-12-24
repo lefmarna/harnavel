@@ -34,17 +34,6 @@ class EloquentUserRepository implements UserRepositoryContract
         return $query->get();
     }
 
-    public function findByGoogleId(string $googleId, bool $lock = false): ?User
-    {
-        $query = User::query()->where('google_id', $googleId);
-
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        return $query->first();
-    }
-
     public function findByEmail(string $email, bool $lock = false): ?User
     {
         $query = User::query()->where('email', $email);

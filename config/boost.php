@@ -17,27 +17,8 @@ return [
         'exclude' => ['infer-conventions'],
     ],
 
-    'agents' => [
-        'antigravity' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'codex' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'claude_code' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'cursor' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'copilot' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'opencode' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-        'junie' => [
-            'guidelines_path' => 'docs/generated/boost.md',
-        ],
-    ],
+    'agents' => array_fill_keys(
+        ['antigravity', 'codex', 'claude_code', 'cursor', 'copilot', 'opencode', 'junie'],
+        ['guidelines_path' => 'docs/generated/boost.md'],
+    ),
 ];

@@ -6,6 +6,7 @@ use App\Exceptions\GoogleAuthException;
 use App\Exceptions\GoogleLinkConfirmationPendingException;
 use App\Mail\LinkGoogleAccountMail;
 use App\Models\User;
+use App\Repositories\User\EloquentUserRepository;
 use App\Repositories\User\UserRepositoryContract;
 use App\Services\GoogleAuth\GoogleAuthService;
 use App\Support\EmailAddress;
@@ -347,6 +348,29 @@ describe('Google 認証サービス', function () {
 
         expect($findCandidatesWithLock)->toBeTrue();
     });
+
+    it('探した後に同じ人が別のリクエストで登録されたら、探し直してそのユーザーを扱う', function (?string $googleId, ?string $exception) {
+        Mail::fake();
+        $existing = User::factory()->create(['email' => 'race@example.com', 'google_id' => $googleId]);
+        $searches = 0;
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(
+            findCandidates: function (string $googleId, string $email) use (&$searches): Collection {
+                return $searches++ === 0 ? collect() : (new EloquentUserRepository)->findCandidates($googleId, $email);
+            },
+            save: fn (User $user) => $user->save(),
+        ));
+        $signIn = fn (): User => app(GoogleAuthService::class)->findOrCreate('race-google', 'race@example.com', 'Race');
+
+        $exception === null
+            ? expect($signIn()->is($existing))->toBeTrue()
+            : expect($signIn)->toThrow($exception);
+
+        expect(User::query()->where('email', 'race@example.com')->count())->toBe(1);
+        Mail::assertSent(LinkGoogleAccountMail::class, $exception === null ? 0 : 1);
+    })->with([
+        '同じ Google アカウントで登録された' => ['race-google', null],
+        '同じメールアドレスで登録された' => [null, GoogleLinkConfirmationPendingException::class],
+    ]);
 
     it('confirmLink は、別のユーザーに連携済みの Google アカウントを連携せず false を返す', function () {
         User::factory()->create(['google_id' => 'google-linked']);

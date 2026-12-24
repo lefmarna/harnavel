@@ -26,12 +26,19 @@ class GoogleAuthService implements GoogleAuthServiceContract
 
     public function findOrCreate(string $googleId, string $email, ?string $name): User
     {
+        $signIn = fn (): User => DB::transaction(fn (): User => $this->findOrCreateWithinTransaction(
+            $googleId,
+            EmailAddress::normalize($email),
+            $this->normalizeName($name, $email),
+        ));
+
         try {
-            return DB::transaction(fn (): User => $this->findOrCreateWithinTransaction(
-                $googleId,
-                EmailAddress::normalize($email),
-                $this->normalizeName($name, $email),
-            ));
+            try {
+                return $signIn();
+            } catch (UniqueConstraintViolationException) {
+                // まだ無い行はロックできるとは限らない（READ COMMITTED など）。同時に作られたユーザーを探し直す。
+                return $signIn();
+            }
         } catch (GoogleLinkConfirmationPendingException $e) {
             $this->sendLinkConfirmationEmail($e->user, $e->googleId);
 

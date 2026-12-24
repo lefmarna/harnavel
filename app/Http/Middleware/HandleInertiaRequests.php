@@ -69,7 +69,6 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * @return array{
-     *     name: string,
      *     url: string,
      *     currentUrl: string,
      *     appDisplayName: string,
@@ -113,7 +112,6 @@ class HandleInertiaRequests extends Middleware
         $error = $request->session()->get('error');
 
         return [
-            'name' => Config::string('app.name'),
             'url' => $request->root(),
             'currentUrl' => $request->url(),
             'appDisplayName' => Config::string('app.display_name'),

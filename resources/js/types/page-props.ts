@@ -1,7 +1,6 @@
 // PHP の @return から作る。手で直さず、`mise run page-props` で作り直す。
 
 export type SharedProps = {
-  name: string;
   url: string;
   currentUrl: string;
   appDisplayName: string;

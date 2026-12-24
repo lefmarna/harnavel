@@ -22,9 +22,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as FortifyFailedPasswordResetResponse;
 use Laravel\Fortify\Http\Responses\LogoutResponse as FortifyLogoutResponse;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
@@ -52,6 +54,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(
             FailedPasswordResetLinkRequestResponse::class,
             fn (): SuccessfulPasswordResetLinkRequestResponse => new SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT),
+        );
+        $this->app->bind(
+            FailedPasswordResetResponse::class,
+            fn (): FortifyFailedPasswordResetResponse => new FortifyFailedPasswordResetResponse(Password::INVALID_TOKEN),
         );
 
         // セッション破棄後に LogoutResponse が解決されるため、履歴を消す指示が次の画面まで残る。

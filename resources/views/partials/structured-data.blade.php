@@ -1,25 +1,19 @@
 @php
-    $siteName = is_string($displayName ?? null) && $displayName !== ''
-        ? $displayName
-        : config('app.display_name', config('app.name', 'Laravel'));
     $siteDescription = config('app.description', '');
     $siteUrl = rtrim((string) config('app.url', url('/')), '/');
     $logoUrl = asset('apple-touch-icon.png');
     $author = config('app.author');
     $featureList = data_get(__('pages'), 'site.features');
     $inLanguage = str_replace('_', '-', app()->getLocale());
-    $pageTitle = is_string($title ?? null) && $title !== '' ? $title : $siteName;
-    $pageDescription = is_string($description ?? null) && $description !== '' ? $description : $siteDescription;
-    $pageUrl = is_string($url ?? null) && $url !== '' ? $url : $siteUrl;
     $websiteId = $siteUrl.'/#website';
     $webApplicationId = $siteUrl.'/#webapplication';
-    $webPageId = rtrim($pageUrl, '/').'#webpage';
+    $webPageId = rtrim($url, '/').'#webpage';
 
     $websiteSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'WebSite',
         '@id' => $websiteId,
-        'name' => $siteName,
+        'name' => $displayName,
         'description' => $siteDescription,
         'url' => $siteUrl,
         'inLanguage' => $inLanguage,
@@ -37,7 +31,7 @@
         '@context' => 'https://schema.org',
         '@type' => 'WebApplication',
         '@id' => $webApplicationId,
-        'name' => $siteName,
+        'name' => $displayName,
         'url' => $siteUrl,
         'operatingSystem' => 'Web Browser',
         'description' => $siteDescription,
@@ -53,9 +47,9 @@
         '@context' => 'https://schema.org',
         '@type' => 'WebPage',
         '@id' => $webPageId,
-        'name' => $pageTitle,
-        'description' => $pageDescription,
-        'url' => $pageUrl,
+        'name' => $title,
+        'description' => $description,
+        'url' => $url,
         'inLanguage' => $inLanguage,
         'isPartOf' => [
             '@id' => $websiteId,

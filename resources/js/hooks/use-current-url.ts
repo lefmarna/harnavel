@@ -8,16 +8,9 @@ export type IsCurrentUrlFn = (
   currentUrl?: string,
 ) => boolean;
 
-export type WhenCurrentUrlFn = <TIfTrue, TIfFalse = null>(
-  urlToCheck: NonNullable<InertiaLinkProps["href"]>,
-  ifTrue: TIfTrue,
-  ifFalse?: TIfFalse,
-) => TIfTrue | TIfFalse | null;
-
 export type UseCurrentUrlReturn = {
   currentUrl: string;
   isCurrentUrl: IsCurrentUrlFn;
-  whenCurrentUrl: WhenCurrentUrlFn;
 };
 
 export function useCurrentUrl(): UseCurrentUrlReturn {
@@ -44,13 +37,8 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
     }
   };
 
-  const whenCurrentUrl: WhenCurrentUrlFn = (urlToCheck, ifTrue, ifFalse) => {
-    return isCurrentUrl(urlToCheck) ? ifTrue : (ifFalse ?? null);
-  };
-
   return {
     currentUrl: currentUrlPath,
     isCurrentUrl,
-    whenCurrentUrl,
   };
 }

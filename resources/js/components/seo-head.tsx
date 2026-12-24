@@ -1,6 +1,6 @@
 import { Head, usePage } from "@inertiajs/react";
 
-import type { SeoData, SharedData } from "@/types";
+import type { SharedData } from "@/types";
 
 function imageMimeType(imageUrl: string): string | undefined {
   const extension = new URL(imageUrl).pathname.split(".").pop()?.toLowerCase();
@@ -24,41 +24,29 @@ function imageMimeType(imageUrl: string): string | undefined {
   }
 }
 
-export default function SeoHead({
-  title,
-  description,
-  robots,
-  googlebot,
-  image,
-  imageAlt,
-  url,
-  type,
-}: SeoData) {
+export default function SeoHead() {
   const {
     seo,
-    name,
-    appDisplayName,
+    appDisplayName: siteName,
     appDescription,
     defaultRobots,
     url: appUrl,
     currentUrl,
   } = usePage<SharedData>().props;
-  const siteName = appDisplayName || name;
-  const resolvedTitle = title ?? seo.title;
-  const metaType = type ?? seo.type ?? "website";
-  const metaDescription = description ?? seo.description ?? appDescription ?? "";
-  const metaRobots = robots ?? seo.robots ?? defaultRobots;
-  const metaGooglebot = googlebot ?? seo.googlebot ?? "max-image-preview:large";
-  const metaUrl = new URL(url ?? seo.url ?? currentUrl, appUrl).toString();
-  const metaImage = new URL(image ?? seo.image ?? "/opengraph-image.jpg", appUrl).toString();
-  const metaImageAlt = imageAlt ?? seo.imageAlt ?? siteName;
+  const metaType = seo.type ?? "website";
+  const metaDescription = seo.description ?? appDescription;
+  const metaRobots = seo.robots ?? defaultRobots;
+  const metaGooglebot = seo.googlebot ?? "max-image-preview:large";
+  const metaUrl = new URL(seo.url ?? currentUrl, appUrl).toString();
+  const metaImage = new URL(seo.image ?? "/opengraph-image.jpg", appUrl).toString();
+  const metaImageAlt = seo.imageAlt ?? siteName;
   const metaImageType = imageMimeType(metaImage);
-  const pageTitle = resolvedTitle ? `${resolvedTitle} - ${siteName}` : siteName;
+  const pageTitle = seo.title ? `${seo.title} - ${siteName}` : siteName;
 
   return (
-    <Head title={resolvedTitle ?? undefined}>
+    <Head title={pageTitle}>
       <meta head-key="description" name="description" content={metaDescription} />
-      {metaRobots ? <meta head-key="robots" name="robots" content={metaRobots} /> : null}
+      <meta head-key="robots" name="robots" content={metaRobots} />
       <meta head-key="googlebot" name="googlebot" content={metaGooglebot} />
       <meta head-key="format-detection" name="format-detection" content="telephone=no, email=no" />
       <link head-key="canonical" rel="canonical" href={metaUrl} />

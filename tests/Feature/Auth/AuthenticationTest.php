@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Repositories\User\UserRepositoryContract;
 use App\Support\AccountLoginThrottle;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Password;
+use Tests\Support\FakeUserRepository;
 
 mutates(AccountLoginThrottle::class, ResetUserPassword::class);
 
@@ -83,6 +85,19 @@ describe('ログイン', function () {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
             ->post(route('login.store'), ['email' => $other->email, 'password' => UserFactory::DEFAULT_PASSWORD]);
         $this->assertAuthenticatedAs($other);
+    });
+
+    it('ログイン失敗は、入力した文字列ではなく該当するアカウントで数える', function () {
+        $user = User::factory()->create(['email' => 'user@example.com']);
+        app()->instance(UserRepositoryContract::class, new FakeUserRepository(findByEmail: fn (): User => $user));
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password']);
+        }
+
+        $this->post(route('login.store'), ['email' => 'alias@example.com', 'password' => 'wrong-password'])
+            ->assertTooManyRequests();
+        expect(AccountLoginThrottle::key('alias@example.com'))->toBe('account|user@example.com|');
     });
 
     // 形式を変えると、配備した時点で数えていた失敗を忘れ、制限中のアカウントを試し直せてしまう。

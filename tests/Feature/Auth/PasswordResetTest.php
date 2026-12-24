@@ -82,6 +82,18 @@ describe('パスワード再設定', function () {
         $response->assertSessionHasErrors('email');
     });
 
+    it('再設定の失敗では、メールアドレスが登録済みかどうかを伝えない', function (Closure $email) {
+        $this->post(route('password.update'), [
+            'token' => 'invalid-token',
+            'email' => $email(),
+            'password' => 'new-password1',
+            'password_confirmation' => 'new-password1',
+        ])->assertSessionHasErrors(['email' => 'このパスワード再設定トークンは無効です。']);
+    })->with([
+        '登録済み' => [fn (): string => User::factory()->create()->email],
+        '未登録' => [fn (): string => 'unknown@example.com'],
+    ]);
+
     it('パスワードを再設定すると全端末のセッションを失効させる', function () {
         config(['session.driver' => 'database']);
         $user = User::factory()->create();

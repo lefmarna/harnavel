@@ -6,6 +6,7 @@ use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RejectMalformedInput;
 use App\Http\Middleware\RejectRevokedSessions;
 use App\Http\Middleware\RequirePasswordWhenSet;
 use App\Http\Middleware\RotateSessionOnConfirmation;
@@ -49,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(
             prepend: [
                 AssignRequestId::class,
+                RejectMalformedInput::class,
             ],
             append: [
                 RejectRevokedSessions::class,

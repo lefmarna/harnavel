@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Services\Account\RegistrationVerificationMailer;
 use App\Support\AccountLoginThrottle;
 use App\Support\GoogleOAuth;
 use App\ViewModels\Auth\ConfirmPasswordPageViewModel;
@@ -14,18 +15,20 @@ use App\ViewModels\Auth\LoginPageViewModel;
 use App\ViewModels\Auth\ResetPasswordPageViewModel;
 use App\ViewModels\Auth\StatusPageViewModel;
 use App\ViewModels\StaticPageViewModel;
+use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse as FortifyFailedPasswordResetResponse;
 use Laravel\Fortify\Http\Responses\LogoutResponse as FortifyLogoutResponse;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
@@ -48,11 +51,16 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        $this->app->bind(SendEmailVerificationNotification::class, RegistrationVerificationMailer::class);
 
         // 未登録や再送待ちを伝えると、登録済みのメールアドレスを判別できてしまう。
         $this->app->bind(
             FailedPasswordResetLinkRequestResponse::class,
             fn (): SuccessfulPasswordResetLinkRequestResponse => new SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT),
+        );
+        $this->app->bind(
+            FailedPasswordResetResponse::class,
+            fn (): FortifyFailedPasswordResetResponse => new FortifyFailedPasswordResetResponse(Password::INVALID_TOKEN),
         );
 
         // セッション破棄後に LogoutResponse が解決されるため、履歴を消す指示が次の画面まで残る。
@@ -160,13 +168,13 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', function (Request $request) {
             $usernameInput = $request->input(Fortify::username(), '');
-            $username = Str::transliterate(Str::lower(is_string($usernameInput) ? $usernameInput : ''));
+            $account = AccountLoginThrottle::key(is_string($usernameInput) ? $usernameInput : '');
             $ip = $request->ip() ?? '';
 
             return [
-                Limit::perMinute(5)->by($username.'|'.$ip),
+                Limit::perMinute(5)->by($account.'|'.$ip),
                 // IP を分散させた同じアカウントへの総当たりを抑える。本人を締め出しにくいよう失敗だけを数える。
-                Limit::perHour(20)->by(AccountLoginThrottle::key($username))->after(fn (): bool => ! Auth::check()),
+                Limit::perHour(20)->by($account)->after(fn (): bool => ! Auth::check()),
             ];
         });
 

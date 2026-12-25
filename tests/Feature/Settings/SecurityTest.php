@@ -140,6 +140,11 @@ describe('セキュリティ設定', function () {
             'current_password',
             '現在のパスワードは文字列で入力してください。',
         ],
+        '現在のパスワードが配列' => [
+            ['current_password' => ['password'], 'password' => 'new-password1', 'password_confirmation' => 'new-password1'],
+            'current_password',
+            '現在のパスワードは文字列で入力してください。',
+        ],
         '現在のパスワードが不一致' => [
             ['current_password' => 'wrong-password', 'password' => 'new-password1', 'password_confirmation' => 'new-password1'],
             'current_password',

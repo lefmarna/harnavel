@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\RequireStringCredentials;
 use App\Http\Middleware\RequireVerifiedEmailForPasskeyRegistration;
 use Laravel\Fortify\Features;
 
@@ -104,7 +105,7 @@ return [
     |
     */
 
-    'middleware' => ['web', 'throttle:fortify', RequireVerifiedEmailForPasskeyRegistration::class],
+    'middleware' => ['web', 'throttle:fortify', RequireStringCredentials::class, RequireVerifiedEmailForPasskeyRegistration::class],
 
     /*
     |--------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { Head, usePage } from "@inertiajs/react";
 
+import { usePageTitle } from "@/hooks/use-page-title";
 import type { SharedData } from "@/types";
 
 function imageMimeType(imageUrl: string): string | undefined {
@@ -41,7 +42,7 @@ export default function SeoHead() {
   const metaImage = new URL(seo.image ?? "/opengraph-image.jpg", appUrl).toString();
   const metaImageAlt = seo.imageAlt ?? siteName;
   const metaImageType = imageMimeType(metaImage);
-  const pageTitle = seo.title ? `${seo.title} - ${siteName}` : siteName;
+  const pageTitle = usePageTitle();
 
   return (
     <Head title={pageTitle}>

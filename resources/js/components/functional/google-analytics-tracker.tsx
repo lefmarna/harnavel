@@ -1,6 +1,7 @@
 import { usePage } from "@inertiajs/react";
 import { useEffect, useRef } from "react";
 
+import { usePageTitle } from "@/hooks/use-page-title";
 import type { SharedData } from "@/types";
 
 declare global {
@@ -12,6 +13,8 @@ declare global {
 export function GoogleAnalyticsTracker() {
   const page = usePage<SharedData>();
   const { tracking } = page.props;
+  // Inertia は head を遅れて書き換えるので、document.title はまだ前の画面のもの。
+  const pageTitle = usePageTitle();
   const lastTrackedPathRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -29,11 +32,11 @@ export function GoogleAnalyticsTracker() {
     lastTrackedPathRef.current = path;
 
     window.gtag("event", "page_view", {
-      page_title: document.title,
+      page_title: pageTitle,
       page_location: url.toString(),
       page_path: path,
     });
-  }, [page.url, tracking.trackingEnabled]);
+  }, [page.url, pageTitle, tracking.trackingEnabled]);
 
   return null;
 }

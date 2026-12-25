@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\ViewModels\WelcomePageViewModel;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -71,4 +73,38 @@ describe('ユーザー登録', function () {
         '小文字化が有効' => [true, 'test.user@example.com'],
         '小文字化が無効' => [false, 'Test.User@Example.COM'],
     ]);
+
+    it('同じメールアドレスの登録が同時に届いたら、後の登録には登録済みと伝える', function () {
+        $registered = false;
+        DB::listen(function (QueryExecuted $query) use (&$registered): void {
+            if ($registered || ! str_contains($query->sql, 'select count(*)')) {
+                return;
+            }
+
+            $registered = true;
+            User::factory()->create(['email' => 'user@example.com']);
+        });
+
+        $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'user@example.com',
+            'password' => 'password1',
+            'password_confirmation' => 'password1',
+        ])->assertSessionHasErrors(['email' => '指定のメールアドレスは既に使用されています。']);
+
+        $this->assertGuest();
+    });
+
+    it('確認メールを送れなくても登録を済ませ、再送できる画面へ進ませる', function () {
+        config(['mail.default' => 'failover', 'mail.mailers.failover.mailers' => []]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'user@example.com',
+            'password' => 'password1',
+            'password_confirmation' => 'password1',
+        ])->assertRedirect(config('fortify.home'));
+
+        $this->assertAuthenticatedAs(User::query()->sole());
+    });
 });

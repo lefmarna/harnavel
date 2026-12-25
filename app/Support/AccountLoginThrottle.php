@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Repositories\User\UserRepositoryContract;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -15,7 +16,8 @@ final class AccountLoginThrottle
 {
     public static function key(string $username): string
     {
-        $username = self::normalize($username);
+        // ログインと同じ検索で利用者を特定し、そのアドレスで数える。
+        $username = self::normalize(app(UserRepositoryContract::class)->findByEmail($username)->email ?? $username);
 
         $generation = Cache::get(self::generationKey($username));
 

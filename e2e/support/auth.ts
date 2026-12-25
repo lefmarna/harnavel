@@ -6,6 +6,7 @@ import type { UserCredentials } from "./artisan";
 // ログイン後の遷移先は config('fortify.home')、PROTECTED_PATH はログインが必要な画面の代表。
 // 派生アプリはここの値だけ差し替える。
 export const HOME_URL = /\/dashboard$/;
+export const REGISTERED_URL = /\/email\/verify$/;
 export const PROTECTED_PATH = "/dashboard";
 export const SETTINGS_PATHS = {
   profile: "/settings/profile",

@@ -5,15 +5,22 @@ declare(strict_types=1);
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use App\Repositories\User\UserRepositoryContract;
+use App\Services\Observability\ProductionExceptionNotifier;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mailer\Exception\InvalidArgumentException;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Tests\Support\FakeUserRepository;
 
 mutates(ResetUserPassword::class);
@@ -37,6 +44,37 @@ describe('パスワード再設定', function () {
             return $user->email;
         }],
     ]);
+
+    it('再設定メールを送れなくても送信時と同じ応答を返し、個人情報を含めずに失敗を記録して Discord へ知らせる', function (Throwable $exception) {
+        config(['mail.default' => 'failing', 'mail.mailers.failing' => ['transport' => 'failing']]);
+        Mail::extend('failing', fn () => throw $exception);
+        Exceptions::fake();
+        Log::spy();
+        $this->mock(ProductionExceptionNotifier::class)
+            ->shouldReceive('report')->once()->with($exception, Mockery::type(Request::class));
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => User::factory()->create()->email])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', '登録済みのメールアドレスであれば、パスワード再設定メールを送信しました。');
+
+        Exceptions::assertNothingReported();
+        Log::shouldHaveReceived('warning')->with('Password reset mail could not be sent.', [
+            'exception_class' => $exception::class,
+        ])->once();
+    })->with([
+        'メールサーバーの失敗' => fn () => new TransportException('550 <user@example.com> User unknown'),
+        '送信処理の例外' => fn () => new InvalidArgumentException('failure'),
+        'メール作成の例外' => fn () => new RfcComplianceException('failure'),
+    ]);
+
+    it('再設定の受付で DB に障害があれば 500 にする', function () {
+        config(['auth.passwords.users.table' => 'missing_table']);
+
+        $this->post(route('password.email'), ['email' => User::factory()->create()->email])
+            ->assertInternalServerError();
+    });
 
     it('bcrypt形式の文字列でパスワード再設定しても平文としてハッシュ化される', function () {
         Notification::fake();

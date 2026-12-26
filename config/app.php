@@ -15,7 +15,8 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // 認証メールやエラー画面に出るので表示名にする。APP_NAME は Cookie とキャッシュの識別子に使う。
+    'name' => env('VITE_APP_NAME', 'Laravel App Template'),
 
     'display_name' => env('VITE_APP_NAME', 'Laravel App Template'),
 

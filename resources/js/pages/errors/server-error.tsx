@@ -6,8 +6,6 @@ import { home } from "@/routes";
 import type { ServerErrorPageProps } from "@/types";
 
 export default function ServerError({ requestId, seo }: ServerErrorPageProps) {
-  const displayRequestId = requestId ?? "unavailable";
-
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 text-foreground md:p-10">
       <div className="w-full max-w-md space-y-6 text-center">
@@ -23,7 +21,7 @@ export default function ServerError({ requestId, seo }: ServerErrorPageProps) {
         <div className="space-y-1.5 text-sm">
           <p className="text-muted-foreground">問い合わせID</p>
           <code className="inline-block rounded-md border border-input bg-card px-3 py-2 font-mono break-all text-card-foreground">
-            {displayRequestId}
+            {requestId}
           </code>
         </div>
 

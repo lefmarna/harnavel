@@ -1,5 +1,6 @@
 import { Form } from "@inertiajs/react";
 
+import InputError from "@/components/input-error";
 import TextLink from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,12 +19,14 @@ export default function VerifyEmail({ status }: StatusPageProps) {
       )}
 
       <Form {...send.form()} className="space-y-6 text-center">
-        {({ processing }) => (
+        {({ errors, processing }) => (
           <>
             <Button disabled={processing} variant="secondary">
               {processing && <Spinner />}
               認証メールを再送する
             </Button>
+
+            <InputError message={errors.verification} />
 
             <TextLink href={logout()} className="mx-auto block text-sm">
               ログアウト

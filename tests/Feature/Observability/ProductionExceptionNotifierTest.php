@@ -490,6 +490,22 @@ describe('本番例外通知', function () {
         });
     });
 
+    it('文字コードの壊れた User-Agent からの要求でも通知する', function () {
+        $request = observabilityRequest();
+        $request->headers->set('User-Agent', "Bot \xFF");
+
+        app(ProductionExceptionNotifier::class)->report(new RuntimeException('failure'), $request);
+        app()->terminate();
+
+        Http::assertSent(function (HttpClientRequest $request): bool {
+            $fields = collect($request->data()['embeds'][0]['fields'])->pluck('value', 'name');
+
+            expect($fields->get('user_agent'))->toBe('Bot ?');
+
+            return true;
+        });
+    });
+
     // Discord は値が空のフィールドを含む payload を受け付けない。
     it('User-Agent が空ならフィールドを省略する', function () {
         $request = observabilityRequest();

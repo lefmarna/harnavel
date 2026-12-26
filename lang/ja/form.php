@@ -22,6 +22,9 @@ return [
         'email_change_failed' => '確認メールを送信できませんでした。時間をおいて再度お試しください。',
         'email_change_throttled' => '確認メールの送信が続いたため、しばらく時間をおいてから再度お試しください。',
     ],
+    'email_verification' => [
+        'send_failed' => '認証メールを送信できませんでした。時間をおいて再度お試しください。',
+    ],
     'google_unlink' => [
         'password_required' => 'Googleログイン連携を解除する前に、パスワードを設定してください。',
     ],

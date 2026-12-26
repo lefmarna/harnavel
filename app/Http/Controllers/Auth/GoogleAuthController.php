@@ -13,7 +13,6 @@ use App\Support\GoogleOAuth;
 use App\Support\SignedPayloadLink;
 use App\ViewModels\Auth\EmailLinkPageViewModel;
 use App\ViewModels\StaticPageViewModel;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -111,11 +110,6 @@ class GoogleAuthController extends Controller
 
         try {
             $user = $this->googleAuthService->findOrCreate($googleId, $email, $name);
-        } catch (QueryException $e) {
-            Log::warning('Google OAuth database error.', ['exception_class' => $e::class]);
-
-            return redirect()->route('login')
-                ->with('error', __('auth.google.failed'));
         } catch (GoogleLinkConfirmationPendingException) {
             return redirect()
                 ->route('auth.google.link.confirm')
@@ -217,6 +211,7 @@ class GoogleAuthController extends Controller
             }
         } catch (Throwable $e) {
             Log::warning('Google link verification failed.', ['exception_class' => $e::class]);
+            $this->exceptionNotifier->report($e, $request);
 
             return redirect()->route('auth.google.link.failed');
         }

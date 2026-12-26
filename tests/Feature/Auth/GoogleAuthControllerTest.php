@@ -226,7 +226,7 @@ describe('Google OAuth コントローラ', function () {
             ->assertSessionHas('error', 'Googleアカウントのメールアドレスが未検証です。Googleでメール認証を完了してから再度お試しください。');
     });
 
-    it('callback() で予期しない例外が起きても汎用の文言で戻し、ログには例外クラス名だけを残す', function (Throwable $exception, string $logMessage) {
+    it('callback() で予期しない例外が起きても汎用の文言で戻し、例外クラス名だけを記録して Discord へ知らせる', function (Throwable $exception) {
         Log::spy();
 
         fakeGoogleUser([
@@ -239,14 +239,15 @@ describe('Google OAuth コントローラ', function () {
         mock(GoogleAuthServiceContract::class)
             ->shouldReceive('findOrCreate')
             ->andThrow($exception);
+        mock(ProductionExceptionNotifier::class)
+            ->shouldReceive('report')->once()->with($exception, Mockery::type(Request::class));
 
         $this->get(route('auth.google.callback'))
             ->assertRedirect(route('login'))
             ->assertSessionHas('error', 'Google認証に失敗しました。もう一度お試しください。');
 
         Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context): bool => $message === $logMessage
-                && $context === ['exception_class' => $exception::class])
+            ->with('Google OAuth unexpected error.', ['exception_class' => $exception::class])
             ->once();
     })->with([
         'DB の例外' => [fn (): QueryException => new QueryException(
@@ -254,8 +255,8 @@ describe('Google OAuth コントローラ', function () {
             'insert into `users` (`email`, `google_id`) values (?, ?)',
             ['leaked@example.com', 'google-123'],
             new Exception('SQLSTATE[23000]: Integrity constraint violation'),
-        ), 'Google OAuth database error.'],
-        '想定外の例外' => [fn (): LogicException => new LogicException('unexpected failure'), 'Google OAuth unexpected error.'],
+        )],
+        '想定外の例外' => [fn (): LogicException => new LogicException('unexpected failure')],
     ]);
 
     it('callback() で GoogleAuthException のビジネスメッセージがセッションに設定される', function () {

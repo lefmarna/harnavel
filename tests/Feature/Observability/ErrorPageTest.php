@@ -57,7 +57,7 @@ describe('本番エラーページ', function () {
 
         expect($requestId)->toMatch('/^[0-9A-HJKMNP-TV-Z]{26}$/');
         expect($response->getContent())
-            ->toContain("<title>{$heading} - ")
+            ->toContain("<title>{$heading} - ".e(config('app.display_name')).'</title>')
             ->toContain("<h1>{$heading}</h1>")
             ->toContain('時間をおいてもう一度お試しください。お問い合わせの際は、以下の問い合わせIDをお知らせください。')
             ->toContain((string) $requestId)

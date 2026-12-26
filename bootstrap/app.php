@@ -128,12 +128,10 @@ return Application::configure(basePath: dirname(__DIR__))
             // フルページロードの 500 は Vite や JS に依存しない Blade のまま返す（TADR-0004）。
             // 共有データを作る前の失敗と、画面を作る途中の再度の失敗でも、画面を描画できないので Blade を返す。
             if ($status === 500 && $request->header('X-Inertia') && ! config('app.debug') && Inertia::getShared('currentUrl') !== null) {
-                $requestId = $request->attributes->get('request_id');
-
                 return rescue(
                     fn () => Inertia::render(
                         'errors/server-error',
-                        new ServerErrorPageViewModel(is_string($requestId) && $requestId !== '' ? $requestId : null),
+                        new ServerErrorPageViewModel($request->attributes->getString('request_id')),
                     )
                         ->toResponse($request)
                         ->setStatusCode(500),

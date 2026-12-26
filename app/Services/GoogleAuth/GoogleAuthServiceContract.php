@@ -7,7 +7,6 @@ namespace App\Services\GoogleAuth;
 use App\Exceptions\GoogleAuthException;
 use App\Exceptions\GoogleLinkConfirmationPendingException;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 
 interface GoogleAuthServiceContract
 {
@@ -16,7 +15,6 @@ interface GoogleAuthServiceContract
      *
      * @throws GoogleAuthException
      * @throws GoogleLinkConfirmationPendingException
-     * @throws QueryException
      */
     public function findOrCreate(string $googleId, string $email, ?string $name): User;
 

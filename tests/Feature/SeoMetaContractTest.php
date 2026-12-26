@@ -124,7 +124,7 @@ describe('SEO メタ契約', function () {
 
         $ogImage = extractHeadAttribute($content, 'meta', ['property' => 'og:image'], 'content');
         $twitterImage = extractHeadAttribute($content, 'meta', ['name' => 'twitter:image'], 'content');
-        $displayName = config('app.display_name');
+        $displayName = e(config('app.display_name'));
 
         expect($ogImage)->toEndWith('/opengraph-image.jpg')
             ->and($twitterImage)->toEndWith('/opengraph-image.jpg')
@@ -178,7 +178,7 @@ describe('SEO メタ契約', function () {
         $ogUrl = extractHeadAttribute($content, 'meta', ['property' => 'og:url'], 'content');
         $robots = extractHeadAttribute($content, 'meta', ['name' => 'robots'], 'content');
 
-        expect($titleMatches[1] ?? '')->toBe(pageCopy('pages.home.title').' - '.config('app.display_name'))
+        expect($titleMatches[1] ?? '')->toBe(e(pageCopy('pages.home.title').' - '.config('app.display_name')))
             ->and($canonicalUrl)->toBe(route('home'))
             ->and($ogUrl)->toBe(route('home'))
             ->and($robots)->toBe('noindex, nofollow');

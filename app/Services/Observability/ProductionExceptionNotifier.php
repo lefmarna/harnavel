@@ -137,7 +137,8 @@ class ProductionExceptionNotifier
             $fields[] = [
                 'name' => $name,
                 // Discord のフィールド値上限は1024文字。Str::limit が付ける省略記号のぶんを引く。
-                'value' => Str::limit((string) $value, 1021),
+                // 文字コードの壊れた User-Agent などが混ざると JSON にできず、通知ごと失われる。
+                'value' => Str::limit(mb_scrub((string) $value), 1021),
                 'inline' => true,
             ];
         }

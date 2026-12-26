@@ -79,7 +79,7 @@ test.describe("表示テーマ", () => {
     await expect(html).toHaveCSS("color-scheme", "dark");
     await expect(page.locator('input[name="appearance"][value="dark"]')).toBeChecked();
 
-    await page.getByText("Light", { exact: true }).click();
+    await page.getByText("ライト", { exact: true }).click();
 
     await expect(html).not.toHaveClass(/(^|\s)dark(\s|$)/);
     await expect(html).toHaveCSS("color-scheme", "light");

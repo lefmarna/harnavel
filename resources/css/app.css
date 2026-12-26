@@ -122,4 +122,9 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Radix のダイアログは開いている間 body の pointer-events を止める。引き継ぐと、枠の外側を押しても閉じられない。 */
+  #inertia-error-dialog {
+    pointer-events: auto;
+  }
 }

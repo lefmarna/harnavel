@@ -1,6 +1,7 @@
+import { useForm } from "@inertiajs/react";
 import { KeyRound, Trash2 } from "lucide-react";
-import { useState } from "react";
 
+import { destroy } from "@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,18 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import type { Passkey } from "@/types";
 
-type Props = {
-  passkey: Passkey;
-  onDelete: (id: number, onError: () => void) => void;
-};
-
-export default function PasskeyItem({ passkey, onDelete }: Props) {
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const handleDelete = () => {
-    setIsDeleting(true);
-    onDelete(passkey.id, () => setIsDeleting(false));
-  };
+export default function PasskeyItem({ passkey }: { passkey: Passkey }) {
+  // 送信中かどうかをダイアログの中で持つと、開き直したときに忘れ、削除済みのパスキーへもう一度送信できてしまう。
+  const { submit, processing } = useForm();
 
   return (
     <div className="flex items-center justify-between border-b p-4 last:border-b-0">
@@ -88,11 +80,11 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
 
             <Button
               variant="destructive"
-              onClick={handleDelete}
-              disabled={isDeleting}
+              onClick={() => submit(destroy(passkey.id), { preserveScroll: true })}
+              disabled={processing}
               data-test="confirm-delete-passkey-button"
             >
-              {isDeleting ? "削除しています..." : "削除する"}
+              {processing ? "削除しています..." : "削除する"}
             </Button>
           </DialogFooter>
         </DialogContent>

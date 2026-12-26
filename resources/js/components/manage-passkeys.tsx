@@ -1,7 +1,6 @@
 import { router } from "@inertiajs/react";
 import { KeyRound } from "lucide-react";
 
-import { destroy } from "@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController";
 import Heading from "@/components/heading";
 import PasskeyItem from "@/components/passkey-item";
 import PasskeyRegister from "@/components/passkey-register";
@@ -32,13 +31,6 @@ export default function ManagePasskeys({ canManagePasskeys, canRegisterPasskey, 
     return null;
   }
 
-  const handleDelete = (id: number, onError: () => void): void => {
-    router.delete(destroy.url(id), {
-      preserveScroll: true,
-      onError,
-    });
-  };
-
   return (
     <div className="space-y-6">
       <Heading
@@ -53,9 +45,7 @@ export default function ManagePasskeys({ canManagePasskeys, canRegisterPasskey, 
 
       <div className="overflow-hidden rounded-lg border border-border">
         {passkeys.length > 0 ? (
-          passkeys.map((passkey) => (
-            <PasskeyItem key={passkey.id} passkey={passkey} onDelete={handleDelete} />
-          ))
+          passkeys.map((passkey) => <PasskeyItem key={passkey.id} passkey={passkey} />)
         ) : (
           <EmptyState />
         )}

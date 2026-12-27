@@ -25,7 +25,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Profile({ mustVerifyEmail, status }: ProfilePageProps) {
-  const { auth } = usePage<SharedData>().props;
+  const { auth, errors: pageErrors } = usePage<SharedData>().props;
   const form = useRef<FormComponentRef>(null);
   const user = auth.user;
 
@@ -115,6 +115,8 @@ export default function Profile({ mustVerifyEmail, status }: ProfilePageProps) {
                         メールアドレス宛に新しい認証リンクを送信しました。
                       </div>
                     )}
+
+                    <InputError className="mt-2" message={pageErrors.verification} />
                   </div>
                 )}
 

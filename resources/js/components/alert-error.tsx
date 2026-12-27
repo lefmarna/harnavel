@@ -6,7 +6,7 @@ export default function AlertError({ errors, title }: { errors: string[]; title?
   return (
     <Alert variant="destructive">
       <AlertCircleIcon />
-      <AlertTitle>{title || "Something went wrong."}</AlertTitle>
+      <AlertTitle>{title || "エラーが発生しました"}</AlertTitle>
       <AlertDescription>
         <ul className="list-inside list-disc text-sm">
           {Array.from(new Set(errors)).map((error) => (

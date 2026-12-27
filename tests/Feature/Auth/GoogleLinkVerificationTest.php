@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Services\GoogleAuth\GoogleAuthServiceContract;
+use App\Services\Observability\ProductionExceptionNotifier;
 use App\Support\SignedPayloadLink;
 use App\ViewModels\Auth\EmailLinkPageViewModel;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -116,18 +118,21 @@ describe('Google 連携リンク検証', function () {
             ->once();
     });
 
-    it('Google 連携確定が例外で失敗してもログにバインディング値が残らない', function () {
+    it('Google 連携確定が例外で失敗したら、例外クラス名だけを記録して Discord へ知らせる', function () {
         Log::spy();
+        $exception = new QueryException(
+            'mysql',
+            'update `users` set `google_id` = ? where `email` = ?',
+            ['google-123', 'existing@example.com'],
+            new Exception('SQLSTATE[23000]: Integrity constraint violation'),
+        );
 
         mock(GoogleAuthServiceContract::class)
             ->shouldReceive('confirmLink')
             ->once()
-            ->andThrow(new QueryException(
-                'mysql',
-                'update `users` set `google_id` = ? where `email` = ?',
-                ['google-123', 'existing@example.com'],
-                new Exception('SQLSTATE[23000]: Integrity constraint violation'),
-            ));
+            ->andThrow($exception);
+        mock(ProductionExceptionNotifier::class)
+            ->shouldReceive('report')->once()->with($exception, Mockery::type(Request::class));
 
         $url = googleLinkVerifyUrl('1', [
             'google_id' => 'google-123',
@@ -138,10 +143,7 @@ describe('Google 連携リンク検証', function () {
         $this->post($url)->assertRedirect(route('auth.google.link.failed'));
 
         Log::shouldHaveReceived('warning')
-            ->withArgs(function (string $message, array $context): bool {
-                return $message === 'Google link verification failed.'
-                    && $context === ['exception_class' => QueryException::class];
-            })
+            ->with('Google link verification failed.', ['exception_class' => QueryException::class])
             ->once();
     });
 

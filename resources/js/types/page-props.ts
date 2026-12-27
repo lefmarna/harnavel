@@ -94,7 +94,7 @@ export type StatusPageProps = {
 };
 
 export type ServerErrorPageProps = {
-  requestId: string | null;
+  requestId: string;
   seo: {
     title: string;
     description: string;

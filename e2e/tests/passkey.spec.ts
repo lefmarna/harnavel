@@ -99,6 +99,66 @@ test("パスキーを登録してパスキーだけでログインできる", as
   expect(cookies.some((cookie) => cookie.name.startsWith("remember_web_"))).toBe(true);
 });
 
+test("パスキーの削除に失敗したら、エラー表示を閉じて削除をやり直せる", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "仮想オーセンティケータは Chromium のみ対応している");
+
+  await enableVirtualAuthenticator(page, context);
+  await openSecuritySettings(page, createUser());
+  await registerPasskey(page, "削除に失敗するパスキー");
+  await page.route("**/user/passkeys/*", (route) => route.fulfill({ status: 503, body: "" }), {
+    times: 1,
+  });
+
+  const open = page.getByRole("button", { name: "「削除に失敗するパスキー」を削除" });
+  const confirm = page.getByRole("button", { name: "削除する", exact: true });
+  await open.click();
+  await confirm.click();
+
+  const errorDialog = page.locator("#inertia-error-dialog");
+  await expect(errorDialog).toBeVisible();
+  // 500 の画面が案内するとおり、枠の外側を押す。
+  await page.mouse.click(10, 10);
+  await expect(errorDialog).toBeHidden();
+
+  await open.click();
+  await confirm.click();
+  await expect(page.getByRole("status")).toHaveText("パスキーを削除しました。");
+});
+
+test("パスキーの削除中に確認のダイアログを開き直しても、もう一度は送信できない", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "仮想オーセンティケータは Chromium のみ対応している");
+
+  await enableVirtualAuthenticator(page, context);
+  await openSecuritySettings(page, createUser());
+  await registerPasskey(page, "削除中のパスキー");
+  let releaseDelete = (): void => {};
+  const deleteReleased = new Promise<void>((resolve) => {
+    releaseDelete = resolve;
+  });
+  await page.route("**/user/passkeys/*", async (route) => {
+    await deleteReleased;
+    await route.continue();
+  });
+
+  const open = page.getByRole("button", { name: "「削除中のパスキー」を削除" });
+  await open.click();
+  await page.getByRole("button", { name: "削除する", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect(page.locator('[data-test="confirm-delete-passkey-button"]')).toBeDisabled();
+
+  releaseDelete();
+  await expect(page.getByRole("status")).toHaveText("パスキーを削除しました。");
+});
+
 test("パスキー削除の完了通知と端末に残った資格情報の認証エラーを日本語で表示する", async ({
   page,
   context,
@@ -458,7 +518,7 @@ test("ログイン画面の自動入力が残っていても、パスキーで�
 
   // 再読み込みすると残っている自動入力が消えるので、画面内の導線で移動する。
   await page.locator('[data-test="sidebar-menu-button"]').click();
-  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "設定" }).click();
   await expect(page).toHaveURL(CONFIRM_PASSWORD_URL);
 
   await page.getByRole("button", { name: "パスキーで確認" }).click();
@@ -530,7 +590,7 @@ test("Sec-Fetch-Site を送らないブラウザでも SPA 遷移のままパス
   );
 
   await page.locator('[data-test="sidebar-menu-button"]').click();
-  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "設定" }).click();
   await expect(page).toHaveURL(CONFIRM_PASSWORD_URL);
   await confirmPassword(page, user.password, PROFILE_URL);
   await page.getByRole("link", { name: "セキュリティ" }).click();

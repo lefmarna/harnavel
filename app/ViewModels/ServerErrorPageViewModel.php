@@ -9,12 +9,12 @@ use Inertia\RenderContext;
 final readonly class ServerErrorPageViewModel extends PageViewModel
 {
     public function __construct(
-        private ?string $requestId,
+        private string $requestId,
     ) {}
 
     /**
      * @return array{
-     *     requestId: string|null,
+     *     requestId: string,
      *     seo: array{title: string, description: string, robots: string}
      * }
      */

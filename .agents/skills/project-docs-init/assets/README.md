@@ -39,12 +39,12 @@ mise run dev:info
 
 作業ごとにブランチと worktree を作って進めます。分岐元は `develop`（`develop` がない場合は `main`）です。ブランチ運用や CI の詳細は [docs/branches-and-ci.md](docs/branches-and-ci.md) を参照してください。
 
-- **`git worktree` を使う場合**: 最初に clone したフォルダ（主 checkout）から worktree を作り、そのフォルダで `mise trust` と `mise run setup` を実行します。作業を終えて片付けるときは、先に追加 worktree で `mise run worktree:remove` を実行してから `git worktree remove` でフォルダを削除します。
-- **Orca を使う場合**: 主 checkout を Orca に登録しておくと、worktree の作成時に `mise run setup`、アーカイブ時に `mise run worktree:remove` が自動で実行されます。
+- **`git worktree` を使う場合**: 最初に clone したフォルダ（メイン worktree）から worktree を作り、そのフォルダで `mise trust` と `mise run setup` を実行します。作業を終えて片付けるときは、先に追加 worktree で `mise run worktree:remove` を実行してから `git worktree remove` でフォルダを削除します。
+- **Orca を使う場合**: メイン worktree を Orca に登録しておくと、worktree の作成時に `mise run setup`、アーカイブ時に `mise run worktree:remove` が自動で実行されます。
 
-作業時は次の点に注意してください。ポートの割り当てや共有しないファイルの規則は [docs/worktree-development.md](docs/worktree-development.md) にまとめています。
+作業時は次の点に注意してください。ポートの割り当てや共有しないファイルのルールは [docs/worktree-development.md](docs/worktree-development.md) にまとめています。
 
-- 主 checkout には共有データベースのデータがあるため、移動したり削除したりしないでください。
+- メイン worktree には共有データベースのデータがあるため、移動したり削除したりしないでください。
 - ブラウザの Cookie はポートごとに分かれません。worktree ごとにブラウザのプロファイルを分けてください。
 - `mise run worktree:remove` は、その worktree のデータベースとコンテナを削除します。残したいデータがあれば先に退避してください。
 
@@ -68,7 +68,7 @@ mise run dev:info
 
 ## ドキュメント
 
-- [AGENTS.md](AGENTS.md): AI エージェント向けの入口と規則
+- [AGENTS.md](AGENTS.md): AI エージェント向けの入口とルール
 - [GLOSSARY.md](GLOSSARY.md): ドメイン用語集
 - [docs/testing-as-spec.md](docs/testing-as-spec.md): テストの役割分担とミューテーションテストの方針
 - [docs/logging-guidelines.md](docs/logging-guidelines.md): ログと通知の運用ルール

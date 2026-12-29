@@ -39,6 +39,8 @@ Special cases:
   `getProtectedPage()` and `settingsUrl()` in `tests/Pest.php`, and `replaceSiteDescription()` in
   `tests/Feature/SeoMetaContractTest.php`. Keep the app's values, and assert through them
   (`config('fortify.home')`, never a literal route).
+- **App name**: `VITE_APP_NAME` and `public/manifest.webmanifest` carry it. `config/app.php` keeps the
+  template's fallback names, and `composer.json` its `name` and `description`.
 - **Placeholders**: the welcome and dashboard pages, `resources/js/navigation.ts`, the logo, and
   copy in `lang/*/pages.php` are the app's to replace; shared specs read copy through `pageCopy()`.
   Keep the `home` route name and the names of state-changing auth and settings routes shared specs
@@ -116,6 +118,10 @@ Special cases:
    - `changedSkills`: restore with `git checkout <remote>/<branch> -- <path>`.
    - `hostingChanges`: decide the Cloudflare follow-ups per the Ownership rules. The list itself
      stays.
+   - `droppedLines`: template lines this merge left out. Restore each unless the Ownership rules or a
+     changed app design justify the omission, and report the ones kept out. Git treats a dropped line
+     as merged, so no later pull raises it again. A first pull without shared history lists every
+     shared line the app lacks.
    - `readme`: follow the README rule above.
 6. Run relevant checks from `AGENTS.md`, starting narrowly. Stage resolved files, resolving a
    deletion with `rm` and `git add` (never `git rm`), review the staged diff, and stop before

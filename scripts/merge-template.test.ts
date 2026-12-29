@@ -59,6 +59,10 @@ function repositories() {
     ".agents/skills/project-docs-init/assets/README.md": scaffold,
   });
   git(root, "clone", "-q", "-o", "template", template, app);
+  // 差分の見た目を変える利用者の設定があっても、検査の結果は変わらない。
+  git(app, "config", "diff.noprefix", "true");
+  git(app, "config", "color.diff", "always");
+  git(app, "config", "color.grep", "always");
   git(template, "rm", "消した ファイル", "戻したファイル");
   git(template, "mv", "移す前", "移した後");
   write(template, {});
@@ -69,9 +73,14 @@ function repositories() {
     app,
     write: (files: Record<string, string>) => write(app, files),
     /** テンプレートを変え、コミットする前で止めたままアプリへ取り込む。 */
-    pull: (files: Record<string, string>) => {
+    pull: (files: Record<string, string>, ...options: string[]) => {
       write(template, files);
-      git(app, "pull", "-q", "--no-commit", "--no-ff", "template", "main");
+      git(app, "pull", "-q", "--no-commit", "--no-ff", ...options, "template", "main");
+    },
+    /** テンプレートと履歴を共有しない写しから、アプリを始め直す。 */
+    startUnrelated: (files: Record<string, string>) => {
+      git(app, "checkout", "-q", "--orphan", "unrelated");
+      write(app, files);
     },
     commit: () => git(app, "commit", "-q", "-m", "取り込み"),
     /** アプリのブランチを変え、コミットする前で止めたまま元のブランチへマージする。 */
@@ -134,6 +143,29 @@ it("サーバーの応答や配備の検査に関わる変更を、取り込み�
   assert.deepEqual(check().hostingChanges, changes);
   write({ "app.txt": "取り込んだ後の変更\n" });
   assert.deepEqual(check().hostingChanges, []);
+});
+
+it("テンプレートが加えたのに、取り込んだ結果にない行を挙げる", function () {
+  const { app, write, pull, commit, check } = repositories();
+  write({ "README.md": readme });
+
+  pull({
+    "共通の 設定": "残す行\n落とす行\n}\n移す行\n2か所の行\n2か所の行\n",
+    "composer.lock": "テンプレートの版\n",
+  });
+  writeFileSync(path.join(app, "共通の 設定"), "移す行\nアプリの行\n残す行\n  2か所の行\n");
+  writeFileSync(path.join(app, "composer.lock"), "アプリの版\n");
+  assert.deepEqual(check().droppedLines, ["共通の 設定: 落とす行", "共通の 設定: 2か所の行"]);
+  commit();
+  assert.deepEqual(check().droppedLines, []);
+});
+
+it("履歴を共有しない最初の取り込みでは、テンプレートのすべての行と比べる", function () {
+  const { startUnrelated, pull, check } = repositories();
+  startUnrelated({ "README.md": readme, "共通の 設定": "アプリの値\n同じ値\n" });
+
+  pull({ "共通の 設定": "共通の値\n同じ値\n" }, "--allow-unrelated-histories", "-Xours");
+  assert.deepEqual(check().droppedLines, ["共通の 設定: 共通の値"]);
 });
 
 it("アプリのブランチのマージで変わったものは、テンプレートの取り込みによる変更として挙げない", function () {

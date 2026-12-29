@@ -8,14 +8,72 @@ if (!ref) {
   throw new Error("Usage: node check-merge.mjs <template-remote>/<branch>");
 }
 
-function records(args, noMatch = 0) {
-  const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+function git(args, noMatch = 0) {
+  // 利用者の表示の設定で、出力の形を変えさせない。
+  const settings = ["color.diff=false", "color.grep=false", "core.quotePath=false"];
+  const result = spawnSync("git", [...settings.flatMap((setting) => ["-c", setting]), ...args], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (result.status !== 0 && result.status !== noMatch) {
     throw new Error(`git ${args[0]}: ${result.stderr}`);
   }
 
-  return result.stdout.split("\0").filter(Boolean);
+  return result.stdout;
 }
+
+function records(args, noMatch) {
+  return git(args, noMatch).split("\0").filter(Boolean);
+}
+
+/** 字下げだけの違いは同じ行とみなす。 */
+function missingLines(range) {
+  const counts = new Map();
+  let path = "";
+  let inHunk = false;
+  const diff = ["diff", "--no-ext-diff", "--default-prefix", "--no-renames", "--unified=0"];
+  for (const row of git([...diff, ...range, "--", ".", ...unshared]).split("\n")) {
+    if (row.startsWith("diff --git ")) {
+      inHunk = false;
+    } else if (row.startsWith("@@")) {
+      inHunk = true;
+    } else if (inHunk && /^[-+]/.test(row)) {
+      const line = `${path}: ${row.slice(1).trim()}`;
+      counts.set(line, (counts.get(line) ?? 0) + (row[0] === "-" ? 1 : -1));
+    } else if (/^(--- a|\+\+\+ b)\//.test(row)) {
+      // 空白を含むパスの後ろには、Git がタブを付ける。
+      path = row.slice(6).replace(/\t$/, "");
+    }
+  }
+
+  return counts;
+}
+
+/**
+ * テンプレートの行のうち、取り込む前よりも足りなくなったもの。
+ * Git は一度解消した差を次の取り込みでは知らせないので、残すかどうかはここで決める。
+ */
+function droppedLines() {
+  // 履歴を共有しない最初の取り込みには共通祖先がないので、空のツリーと比べる。
+  const base =
+    git(["merge-base", range[0], merged], 1).split("\n")[0] ||
+    git(["hash-object", "-t", "tree", "--stdin"]).trim();
+  const before = missingLines([base, range[0]]);
+
+  return [...missingLines([merged, ...range.slice(1)])]
+    .filter(([line, count]) => count > Math.max(before.get(line) ?? 0, 0))
+    .map(([line]) => line)
+    .filter((line) => /[\p{L}\p{N}]/u.test(line.slice(line.indexOf(": "))));
+}
+
+// アプリが持つか、別の検査か生成で決まるファイル。
+const unshared = [
+  "README.md",
+  "README.en.md",
+  "composer.lock",
+  "pnpm-lock.yaml",
+  "resources/js/types/page-props.ts",
+].map((path) => `:(exclude)${path}`);
 
 const unstagedDeletions = new Set(records(["ls-files", "--deleted", "-z"]));
 const kept = new Set(records(["ls-files", "-z"])).difference(unstagedDeletions);
@@ -76,6 +134,7 @@ console.log(
             ".github/workflows/delivery.yml",
           ])
         : [],
+      droppedLines: mergesTemplate ? droppedLines() : [],
       readme: readmeProblems(),
     },
     null,

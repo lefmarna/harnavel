@@ -26,7 +26,7 @@ function records(args, noMatch) {
   return git(args, noMatch).split("\0").filter(Boolean);
 }
 
-/** 比べた先に足りない行を、ファイルごとに数える。字下げだけの違いは同じ行とみなす。 */
+/** 字下げだけの違いは同じ行とみなす。 */
 function missingLines(range) {
   const counts = new Map();
   let path = "";

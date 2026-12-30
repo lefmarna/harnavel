@@ -45,6 +45,10 @@ missing CircleCI E2E run, does not hold the merge. Apps with `develop` add
 `"baseBranchPatterns": ["develop"]`, so updates reach Production through the release pull request.
 Renovate reads its configuration from the default branch, so changes take effect at release.
 
+GitHub Actions are updated only in the template, because apps share its workflows and separate
+updates would drift. A `matchRepositories` rule in the shared `renovate.json` turns them off in every
+other repository, and apps receive the new versions through template merges.
+
 Lock file maintenance refreshes indirect dependencies only when approved, because it skips the
 release-age wait and moves 0.x packages within their ranges. pnpm keeps its default one-day release
 age, because a longer one also rejects lockfiles holding a newer vulnerability fix.

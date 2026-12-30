@@ -60,6 +60,12 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["php", "cimg/php", "mariadb", "composer"],
       "enabled": false
+    },
+    {
+      "description": "ワークフローはテンプレートと共有するため、Actions はテンプレートで上げ、派生アプリは取り込みで受け取る。",
+      "matchManagers": ["github-actions"],
+      "matchRepositories": ["!lefmarna/harnavel"],
+      "enabled": false
     }
   ]
 }

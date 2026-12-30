@@ -120,8 +120,7 @@ Special cases:
      stays.
    - `droppedLines`: template lines this merge left out. Restore each unless the Ownership rules or a
      changed app design justify the omission, and report the ones kept out. Git treats a dropped line
-     as merged, so no later pull raises it again. A first pull without shared history lists every
-     shared line the app lacks.
+     as merged, so no later pull raises it again.
    - `readme`: follow the README rule above.
 6. Run relevant checks from `AGENTS.md`, starting narrowly. Stage resolved files, resolving a
    deletion with `rm` and `git add` (never `git rm`), review the staged diff, and stop before

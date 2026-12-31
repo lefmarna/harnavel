@@ -20,6 +20,6 @@ describe('メールアドレス変更のメール', function () {
     it('変更の通知は、アドレスを元に戻すためのプロフィール設定へのリンクを載せる', function () {
         (new EmailChangedMail)
             ->assertHasSubject('【Test App】メールアドレスが変更されました')
-            ->assertSeeInHtml('href="'.route('profile.edit').'"', false);
+            ->assertSeeInHtml('href="'.settingsUrl('profile').'"', false);
     });
 });

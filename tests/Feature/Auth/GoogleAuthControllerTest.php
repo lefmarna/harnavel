@@ -332,7 +332,8 @@ describe('Google OAuth コントローラ', function () {
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('auth/google-link/confirm')
                 ->where('seo.title', pageCopy('pages.auth.google_link.title'))
-                ->where('seo.description', pageCopy('pages.auth.google_link.description')));
+                ->where('seo.description', pageCopy('pages.auth.google_link.description'))
+                ->where('seo.robots', 'noindex, nofollow'));
     });
 
     it('Google 連携確認画面は直接アクセスすると404を返す', function () {

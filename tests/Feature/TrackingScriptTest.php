@@ -40,6 +40,24 @@ describe('トラッキングスクリプト', function () {
         'production/develop以外では注入しない' => ['testing', false, false],
     ]);
 
+    it('計測と広告のうち、IDを設定したもののスクリプトだけを注入する', function (?string $trackingId, ?string $publisherId) {
+        $this->app->instance('env', 'production');
+        config()->set('services.google.analytics_tracking_id', $trackingId);
+        config()->set('services.google.adsense_publisher_id', $publisherId);
+
+        $response = $this->get(route('home'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tracking.trackingEnabled', $trackingId !== null)
+                ->where('tracking.adsEnabled', $publisherId !== null)
+            );
+
+        expect(str_contains($response->getContent(), 'https://www.googletagmanager.com/gtag/js'))->toBe($trackingId !== null)
+            ->and(str_contains($response->getContent(), 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'))->toBe($publisherId !== null);
+    })->with([
+        '計測だけ' => ['G-TEST123456', null],
+        '広告だけ' => [null, 'ca-pub-1234567890123456'],
+    ]);
+
     it('秘密を含むURLの画面ではトラッキングスクリプトを注入しない', function (Closure $url) {
         $this->app->instance('env', 'production');
 

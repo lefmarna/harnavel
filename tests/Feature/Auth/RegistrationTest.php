@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\ViewModels\WelcomePageViewModel;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(WelcomePageViewModel::class);
@@ -93,6 +95,22 @@ describe('ユーザー登録', function () {
         ])->assertSessionHasErrors(['email' => '指定のメールアドレスは既に使用されています。']);
 
         $this->assertGuest();
+    });
+
+    it('登録した利用者は未確認のまま始まり、確認メールを受け取る', function () {
+        Notification::fake();
+
+        $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'user@example.com',
+            'password' => 'password1',
+            'password_confirmation' => 'password1',
+        ]);
+
+        $user = User::query()->sole();
+
+        expect($user->hasVerifiedEmail())->toBeFalse();
+        Notification::assertSentTo($user, VerifyEmail::class);
     });
 
     it('確認メールを送れなくても登録を済ませ、再送できる画面へ進ませる', function () {

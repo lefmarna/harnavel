@@ -313,6 +313,10 @@ describe('メールアドレスの変更', function () {
         $user = User::factory()->create(['email' => 'old@example.com']);
         $url = $tamper(requestEmailChange($user, 'new@example.com'));
 
+        $this->get($url)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('status', 'error')
+                ->missing('actionUrl'));
         $this->post($url)->assertRedirect(route('email-change.failed'));
 
         expect($user->refresh()->email)->toBe('old@example.com');

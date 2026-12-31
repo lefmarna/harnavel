@@ -64,19 +64,14 @@ describe('Eloquent ユーザーリポジトリ', function () {
     });
 
     describe('email 検索', function () {
-        it('email に一致するユーザーを取得し、lock=true なら FOR UPDATE で実行する', function () {
+        it('email に一致するユーザーを取得する', function () {
             $user = User::factory()->create([
                 'email' => 'lookup@example.com',
             ]);
             $repository = new EloquentUserRepository;
 
-            expect($repository->findByEmail('missing@example.com'))->toBeNull();
-
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-
-            expect($repository->findByEmail('lookup@example.com', lock: true)?->is($user))->toBeTrue()
-                ->and(selectsForUpdate())->toBeTrue();
+            expect($repository->findByEmail('missing@example.com'))->toBeNull()
+                ->and($repository->findByEmail('lookup@example.com')?->is($user))->toBeTrue();
         });
     });
 });

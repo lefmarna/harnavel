@@ -103,7 +103,6 @@ export type ServerErrorPageProps = {
 };
 
 export type ProfilePageProps = {
-  mustVerifyEmail: boolean;
   status: string | null;
   seo: {
     title: string;

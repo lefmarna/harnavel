@@ -11,9 +11,11 @@ describe('メールアドレス変更のメール', function () {
     });
 
     it('確認メールは、確認用のリンクと有効期間を伝える', function () {
-        (new VerifyNewEmailMail('https://example.com/verify?signature=a'))
+        $url = 'https://example.com/verify?expires=1&signature=a';
+
+        (new VerifyNewEmailMail($url))
             ->assertHasSubject('【Test App】メールアドレス変更の確認')
-            ->assertSeeInHtml('href="https://example.com/verify?signature=a"', false)
+            ->assertSeeInHtml('href="'.e($url).'"', false)
             ->assertSeeInHtml('URLの有効期間は1時間です。');
     });
 

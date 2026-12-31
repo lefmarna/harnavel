@@ -27,11 +27,12 @@ describe('トラッキングスクリプト', function () {
         );
 
         foreach ([
-            'https://www.googletagmanager.com/gtag/js',
-            'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
-        ] as $script) {
+            'https://www.googletagmanager.com/gtag/js' => '?id=G-TEST123456',
+            "gtag('config', " => "'G-TEST123456'",
+            'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js' => '?client=ca-pub-1234567890123456',
+        ] as $script => $id) {
             $enabled
-                ? expect($content)->toContain($script)
+                ? expect($content)->toContain($script.$id)
                 : expect($content)->not->toContain($script);
         }
     })->with([

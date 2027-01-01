@@ -41,7 +41,7 @@ provides it. If later history changes a capability, follow that evidence over th
 | Browser E2E tests | `@playwright/test`, `playwright.config.ts`, `e2e/` | Smoke and auth browser coverage stays runnable |
 | Docs and script checks | Node's TypeScript type stripping, `scripts/tsconfig.json`, `scripts/`, package scripts | Docs, deploy-safety, and unit script checks stay runnable |
 | Git hooks | `vite-plus`, `.vite-hooks/`, the `staged` block of `vite.config.ts`, `prepare`/`check:hooks` | Hooks install locally without affecting production deploys |
-| Frontend toolchain | `vite-plus`, the `lint`/`fmt` blocks of `vite.config.ts`, the `vite@*` override in `pnpm-workspace.yaml`, TADR-0009 | Vite+ stays the single source of Vite, Oxfmt, Oxlint, and `oxlint-tsgolint`, with the `lint` block's guardrails |
+| Frontend toolchain | `vite-plus`, the `lint`/`fmt` blocks of `vite.config.ts`, the `vite@*` override in `pnpm-workspace.yaml`, TADR-0009 | Vite+ stays the single source of Vite, Oxfmt, Oxlint, and `tsrs`, with the `lint` block's guardrails |
 
 ## Skeleton ownership
 

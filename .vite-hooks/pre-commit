@@ -1,4 +1,9 @@
 #!/bin/sh
+# Vite+ が core.hooksPath を差し替えるため、Git のテンプレートで入れた git-secrets はここから呼ばないと動かない。
+if git secrets --list >/dev/null 2>&1; then
+  git secrets --pre_commit_hook -- "$@" || exit 1
+fi
+
 staged_files=$(git diff --cached --raw --diff-filter=ACMR | awk -F '\t' '$1 ~ /^:[0-7]{6} 100[0-7]{3} / { print $NF }')
 # Vite+ のマージ対象と判定を揃え、全体検証の抜けを防ぐ。
 if git rev-parse --verify -q MERGE_HEAD >/dev/null; then
@@ -12,7 +17,12 @@ if [ -n "$staged_files" ]; then
   if ! git diff --cached --quiet --diff-filter=DT; then
     set -- --allow-empty
   fi
-  vp staged --relative --concurrent false --continue-on-error "$@"
+  vp staged --relative --concurrent false --continue-on-error "$@" || exit
 else
-  pnpm check:hooks
+  pnpm check:hooks || exit
+fi
+
+# --hide-unstaged で隠してから検査すると、git rm --cached で手元に残したファイルの編集が消える。
+if git status --porcelain | grep -q '^.[^ ]'; then
+  echo "コミットに入らない変更が残っています。検査の結果は、その変更に影響されている可能性があります。" >&2
 fi

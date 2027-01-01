@@ -35,7 +35,7 @@ export default function SubmissionErrorAlert({ className }: { className?: string
     return null;
   }
 
-  // destructive の文字色はアプリによって赤背景の上の色になるため、入力エラーと同じ赤を使う。
+  // destructive の色はアプリによって文字には読みにくいため、入力エラーと同じ赤を使う。
   // アイコンの大きさと色も Alert の版によって既定が違うため明示する。
   return (
     <Alert

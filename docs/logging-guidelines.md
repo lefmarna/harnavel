@@ -9,8 +9,8 @@ timestamp and exception class.
 - `debug`: local development only.
 - `info`: authentication events, high-impact account changes (registration, deletion, email change),
   and external service outcomes. Routine CRUD and ordinary requests are not logged.
-- `warning`: rate-limit rejections, whose bursts are the visible trace of credential stuffing or mass
-  registration.
+- `warning`: caught failures, rejected signed links, and rate-limit rejections, whose bursts are the
+  visible trace of credential stuffing or mass registration.
 - Unhandled exceptions already reach the log through Laravel's handler; application code does not
   log them again.
 

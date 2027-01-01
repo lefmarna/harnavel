@@ -24,7 +24,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: ProfilePageProps) {
+export default function Profile({ status }: ProfilePageProps) {
   const { auth, errors: pageErrors } = usePage<SharedData>().props;
   const form = useRef<FormComponentRef>(null);
   const user = auth.user;
@@ -101,7 +101,7 @@ export default function Profile({ mustVerifyEmail, status }: ProfilePageProps) {
                   )}
                 </div>
 
-                {mustVerifyEmail && user.email_verified_at === null && (
+                {user.email_verified_at === null && (
                   <div>
                     <p className="-mt-4 text-sm text-muted-foreground">
                       メールアドレスが未認証です。{" "}

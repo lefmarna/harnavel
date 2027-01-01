@@ -19,7 +19,7 @@ interface UserRepositoryContract
      */
     public function findCandidates(string $googleId, string $email, bool $lock = false): Collection;
 
-    public function findByEmail(string $email, bool $lock = false): ?User;
+    public function findByEmail(string $email): ?User;
 
     public function save(User $user): void;
 

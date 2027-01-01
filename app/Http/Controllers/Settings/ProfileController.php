@@ -42,7 +42,6 @@ class ProfileController extends Controller
         return Inertia::render(
             'settings/profile',
             new ProfilePageViewModel(
-                mustVerifyEmail: true,
                 status: is_string($status) ? $status : null,
             ),
         );

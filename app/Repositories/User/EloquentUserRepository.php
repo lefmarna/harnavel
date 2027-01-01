@@ -34,15 +34,9 @@ class EloquentUserRepository implements UserRepositoryContract
         return $query->get();
     }
 
-    public function findByEmail(string $email, bool $lock = false): ?User
+    public function findByEmail(string $email): ?User
     {
-        $query = User::query()->where('email', $email);
-
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        return $query->first();
+        return User::query()->where('email', $email)->first();
     }
 
     public function save(User $user): void

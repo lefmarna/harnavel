@@ -103,7 +103,7 @@ describe('Google 認証サービス', function () {
         Mail::fake();
         config(['fortify.lowercase_usernames' => false]);
 
-        $existing = User::factory()->create([
+        User::factory()->create([
             'email' => 'Test.User@Example.COM',
             'google_id' => null,
         ]);
@@ -124,7 +124,7 @@ describe('Google 認証サービス', function () {
         Mail::fake();
         config(['fortify.lowercase_usernames' => true]);
 
-        $existing = User::factory()->create([
+        User::factory()->create([
             'email' => 'Mixed.Case@Example.COM',
             'google_id' => null,
         ]);

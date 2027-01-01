@@ -10,13 +10,11 @@ use Inertia\RenderContext;
 final readonly class ProfilePageViewModel extends PageViewModel
 {
     public function __construct(
-        private bool $mustVerifyEmail,
         private ?string $status,
     ) {}
 
     /**
      * @return array{
-     *     mustVerifyEmail: bool,
      *     status: string|null,
      *     seo: array{title: string, description: string, robots: string}
      * }
@@ -24,7 +22,6 @@ final readonly class ProfilePageViewModel extends PageViewModel
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'mustVerifyEmail' => $this->mustVerifyEmail,
             'status' => $this->status,
             'seo' => $this->noIndexSeo(__('pages.settings.profile.title'), __('pages.settings.profile.description')),
         ];

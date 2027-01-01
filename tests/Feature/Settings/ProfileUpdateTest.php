@@ -29,7 +29,6 @@ describe('プロフィール設定', function () {
             ->assertInertia(
                 fn (Assert $page) => $page
                     ->component('settings/profile')
-                    ->where('mustVerifyEmail', true)
                     ->where('status', null)
                     ->where('seo.title', pageCopy('pages.settings.profile.title'))
                     ->where('seo.description', pageCopy('pages.settings.profile.description'))

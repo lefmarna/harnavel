@@ -35,8 +35,9 @@ is not announced because it originates from the same mailbox. Signed links bind 
 generation (and verification time for email changes) so revocation invalidates pending links.
 
 Registration and email changes report an already-used address rather than sending continuation
-links to arbitrary mailboxes; sign-in and password reset stay uniform and registration is
-IP-throttled. Inertia encrypts browser history and clears it on logout, deletion, and session
+links to arbitrary mailboxes; sign-in and password reset stay uniform. Registration and password
+reset mail are IP-throttled, counting an IPv6 /64 as one address because one subscriber can use
+every address in it. Inertia encrypts browser history and clears it on logout, deletion, and session
 revocation; a session first rejected on a JSON request may still redraw already-seen pages until
 the next navigation, which is accepted over intercepting every 401 fetch. URLs carrying tokens or
 signatures stay out of analytics, ads, logs, and Discord alerts.

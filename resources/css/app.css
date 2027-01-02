@@ -119,6 +119,11 @@
     @apply border-border;
   }
 
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -126,5 +131,17 @@
   /* Radix のダイアログは開いている間 body の pointer-events を止める。引き継ぐと、枠の外側を押しても閉じられない。 */
   #inertia-error-dialog {
     pointer-events: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  /* outline-hidden は強制カラーモードで枠を出すため、選んでいない項目にも枠が付く。 */
+  .outline-hidden:not(:focus) {
+    outline-style: none;
   }
 }

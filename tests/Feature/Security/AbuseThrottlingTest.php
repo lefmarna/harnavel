@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Support\ClientNetwork;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+
+mutates(ClientNetwork::class);
 
 describe('濫用対策のレート制限', function () {
     it('認証まわりのエンドポイントは上限を超えると 429 を返す', function (string $method, Closure $url, int $maxAttempts, bool $authenticated) {
@@ -41,6 +44,31 @@ describe('濫用対策のレート制限', function () {
         expect($this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2'])->post(route('register.store'))->getStatusCode())
             ->not->toBe(429);
     });
+
+    it('メールを送る操作の上限は、IPv6 では /64 の中でアドレスを変えても避けられず、別の /64 には影響しない', function (string $route) {
+        $requestFrom = fn (string $ip): int => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route($route))
+            ->getStatusCode();
+
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            expect($requestFrom('2001:db8:0:1::'.dechex($attempt)))->not->toBe(429);
+        }
+
+        expect($requestFrom('2001:db8:0:1:ffff:ffff:ffff:ffff'))->toBe(429)
+            ->and($requestFrom('2001:db8:0:2::1'))->not->toBe(429);
+    })->with([
+        '会員登録' => ['register.store'],
+        'パスワード再設定メールの送信' => ['password.email'],
+    ]);
+
+    it('IPv4 は 1 つのアドレスずつ数え、接続元が分からなければまとめて数える', function (?string $ip, string $key) {
+        expect(ClientNetwork::key($ip))->toBe($key);
+    })->with([
+        'IPv4' => ['203.0.113.7', '203.0.113.7'],
+        'IPv6 の表記の IPv4' => ['::ffff:203.0.113.7', '::ffff:203.0.113.7'],
+        '不明' => [null, ''],
+        '空' => ['', ''],
+    ]);
 
     // 資格情報 ID を接続元の集計キーと同じ形（ip）にしても、別のカウンタへ逃がさない。
     it('パスキーの上限は資格情報 ID を変えても接続元ごとに数える', function () {

@@ -9,6 +9,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use App\Services\Account\RegistrationVerificationMailer;
 use App\Support\AccountLoginThrottle;
+use App\Support\ClientNetwork;
 use App\Support\GoogleOAuth;
 use App\ViewModels\Auth\ConfirmPasswordPageViewModel;
 use App\ViewModels\Auth\LoginPageViewModel;
@@ -192,10 +193,11 @@ class FortifyServiceProvider extends ServiceProvider
         // Fortify に専用のリミッター設定がない操作だけ、ルート名で上限を選ぶ。
         RateLimiter::for('fortify', function (Request $request) {
             $ip = $request->ip() ?? '';
+            $network = ClientNetwork::key($ip);
 
             return match ($request->route()?->getName()) {
-                'register.store' => Limit::perHour(10)->by('register|'.$ip),
-                'password.email' => Limit::perHour(10)->by('password-email|'.$ip),
+                'register.store' => Limit::perHour(10)->by('register|'.$network),
+                'password.email' => Limit::perHour(10)->by('password-email|'.$network),
                 'password.update' => Limit::perMinute(10)->by('password-update|'.$ip),
                 default => Limit::none(),
             };

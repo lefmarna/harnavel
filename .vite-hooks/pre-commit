@@ -1,7 +1,8 @@
 #!/bin/sh
 # Vite+ が core.hooksPath を差し替えるため、Git のテンプレートで入れた git-secrets はここから呼ばないと動かない。
+# core.quotePath が既定のままだと、日本語のファイル名のファイルが検査されない。
 if git secrets --list >/dev/null 2>&1; then
-  git secrets --pre_commit_hook -- "$@" || exit 1
+  git -c core.quotePath=false secrets --pre_commit_hook -- "$@" || exit 1
 fi
 
 staged_files=$(git diff --cached --raw --diff-filter=ACMR | awk -F '\t' '$1 ~ /^:[0-7]{6} 100[0-7]{3} / { print $NF }')
